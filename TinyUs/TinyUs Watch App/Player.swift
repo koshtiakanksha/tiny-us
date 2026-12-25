@@ -17,6 +17,8 @@ final class Player {
     /// The current page. Hidden while she is still.
     private(set) var page: Page
     private(set) var isPlaying = false
+    /// Follows the watch's Reduce Motion setting.
+    var reduceMotion = false
 
     /// How she looks when nothing is playing.
     var stillPage: Page { character.book(for: activity).still }
@@ -45,6 +47,7 @@ final class Player {
 
     func playActivity() {
         mood = nil
+        if reduceMotion { return stop() }
         play(character.book(for: activity))
     }
 
@@ -52,6 +55,15 @@ final class Player {
         let next = bag.next()
         mood = next
         play(character.book(for: next))
+    }
+
+    /// Everything stops at once, for example when the wrist goes down.
+    func stop() {
+        playing?.cancel()
+        mood = nil
+        isPlaying = false
+        // If the crown had only just stopped, keep that choice too.
+        if store.load() != activity { store.save(activity) }
     }
 
     /// Called at every click of the crown. She changes at once, but the choice
@@ -72,7 +84,12 @@ final class Player {
     private func play(_ book: FlipBook) {
         // Something new replaces whatever was playing.
         playing?.cancel()
-        guard let first = book.pages.first else {
+        let pages = reduceMotion ? [book.onlyPage] : book.pages
+        let times = reduceMotion ? 1 : book.times
+        let end = reduceMotion ? book.onlyPage : book.still
+        // One still picture needs longer than one page of an animation.
+        let time = reduceMotion ? pageTime * 12 : pageTime
+        guard let first = pages.first else {
             isPlaying = false
             return
         }
@@ -80,13 +97,13 @@ final class Player {
         isPlaying = true
         playing = Task {
             do {
-                for _ in 0..<book.times {
-                    for next in book.pages {
+                for _ in 0..<times {
+                    for next in pages {
                         page = next
-                        try await Task.sleep(for: pageTime)
+                        try await Task.sleep(for: time)
                     }
                 }
-                page = book.still
+                page = end
                 try await Task.sleep(for: settleTime)
                 // A soft fade back, so nothing changes with a jump.
                 withAnimation(.easeInOut(duration: 0.4)) {

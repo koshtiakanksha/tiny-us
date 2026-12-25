@@ -80,4 +80,38 @@ struct PlayerTests {
         #expect(player.mood == nil)
         #expect(!player.isPlaying)
     }
+
+    @Test func wristDownStopsEverythingAndKeepsTheChoice() async throws {
+        let store = emptyStore()
+        let player = quickPlayer(store)
+        player.playNextMood()
+        player.stop()
+        #expect(!player.isPlaying)
+        #expect(player.mood == nil)
+
+        // The wrist drops right after turning the crown.
+        player.turn(to: .eating)
+        player.stop()
+        #expect(store.load() == .eating)
+        let page = player.page
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(!player.isPlaying, "started again by itself")
+        #expect(player.page == page)
+    }
+
+    @Test func reduceMotionShowsOnePictureOnly() async throws {
+        let player = quickPlayer(emptyStore())
+        player.reduceMotion = true
+        player.playActivity()
+        #expect(!player.isPlaying)
+
+        player.playNextMood()
+        let mood = try #require(player.mood)
+        let only = Page.sticker(mood.picture(mood.bestFrame))
+        for _ in 0..<200 where player.isPlaying {
+            #expect(player.page == only)
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        #expect(!player.isPlaying)
+    }
 }

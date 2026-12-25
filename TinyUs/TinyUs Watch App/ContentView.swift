@@ -2,34 +2,44 @@
 //  ContentView.swift
 //  TinyUs Watch App
 //
-//  The whole app: her, and one small word. Tap for a mood, turn the crown for
-//  an activity.
+//  The whole app: her, and one small word. Tap for a mood. Turn the crown, or
+//  swipe up and down, for an activity.
 //
 
 import SwiftUI
 
 struct ContentView: View {
+    /// True when the wrist is down and the always-on screen is dimmed.
+    @Environment(\.isLuminanceReduced) private var isDimmed
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+
     @State private var player: Player
     @State private var crown: Double
+    @State private var showsHint: Bool
+
+    private static let hintKey = "hasSeenCrownHint"
 
     init() {
         let player = Player()
         _player = State(initialValue: player)
         _crown = State(initialValue: Double(Activity.allCases.firstIndex(of: player.activity)!))
+        _showsHint = State(initialValue: !UserDefaults.standard.bool(forKey: Self.hintKey))
     }
+
+    private var isAwake: Bool { scenePhase == .active && !isDimmed }
 
     var body: some View {
         ZStack {
             Color.night
                 .ignoresSafeArea()
-            BubbleView(page: player.page, still: player.stillPage, isPlaying: player.isPlaying)
-                .overlay(alignment: .bottom) { word }
-                .padding(4)
-                .ignoresSafeArea(edges: .bottom)
-                .onTapGesture { player.playNextMood() }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityValue(player.mood?.rawValue ?? player.activity.rawValue)
-                .accessibilityHint("Tap for a mood. Turn the crown to change what she is doing.")
+            // Wrist down: nobody else should see her, or what she is doing.
+            if !isDimmed {
+                bubble
+                    .overlay(alignment: .bottom) { word }
+                    .padding(4)
+                    .ignoresSafeArea(edges: .bottom)
+            }
         }
         .focusable()
         .digitalCrownRotation(
@@ -43,22 +53,70 @@ struct ContentView: View {
         )
         .digitalCrownAccessory(.hidden)
         .onChange(of: crown) {
-            player.turn(to: Activity.allCases[Int(crown.rounded())])
+            let new = Activity.allCases[Int(crown.rounded())]
+            guard new != player.activity else { return }
+            player.turn(to: new)
+            hideHint()
         }
-        .onAppear { player.playActivity() }
+        .onChange(of: reduceMotion, initial: true) {
+            player.reduceMotion = reduceMotion
+        }
+        .onChange(of: isAwake, initial: true) {
+            if isAwake { player.playActivity() } else { player.stop() }
+        }
+        .task(id: isAwake) {
+            // The hint leaves by itself, once it has really been on screen.
+            guard isAwake, showsHint else { return }
+            guard (try? await Task.sleep(for: .seconds(6))) != nil else { return }
+            hideHint()
+        }
+    }
+
+    private var bubble: some View {
+        BubbleView(page: player.page, still: player.stillPage, isPlaying: player.isPlaying)
+            .onTapGesture { player.playNextMood() }
+            .gesture(
+                DragGesture(minimumDistance: 15).onEnded { swipe in
+                    let move = swipe.translation
+                    // Only clear up or down swipes count.
+                    guard abs(move.height) > abs(move.width) else { return }
+                    step(by: move.height < 0 ? 1 : -1)
+                }
+            )
+            .accessibilityAddTraits(.isButton)
+            .accessibilityValue(player.mood?.rawValue ?? player.activity.rawValue)
+            .accessibilityHint("Shows a mood.")
+            .accessibilityAction(named: "Next activity") { step(by: 1) }
+            .accessibilityAction(named: "Previous activity") { step(by: -1) }
     }
 
     private var word: some View {
-        Text(player.activity.rawValue)
+        Text(showsHint ? "Turn the crown" : player.activity.rawValue)
             .font(.system(size: 13, weight: .medium, design: .rounded))
             .foregroundStyle(Color.softText)
             .padding(.horizontal, 10)
             .padding(.vertical, 3)
             .background(Color.night, in: Capsule())
-            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+    }
+
+    /// A swipe moves the crown's own value, so the two always agree.
+    private func step(by amount: Double) {
+        crown = min(max(crown.rounded() + amount, 0), Double(Activity.allCases.count - 1))
+    }
+
+    private func hideHint() {
+        guard showsHint else { return }
+        withAnimation(.easeInOut(duration: 0.4)) { showsHint = false }
+        UserDefaults.standard.set(true, forKey: Self.hintKey)
     }
 }
 
-#Preview {
+#Preview("Wrist up") {
     ContentView()
+}
+
+#Preview("Wrist down") {
+    ContentView()
+        .environment(\.isLuminanceReduced, true)
 }

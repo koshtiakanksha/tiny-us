@@ -18,6 +18,16 @@ enum Mood: String, CaseIterable {
 
     static let frameCount = 9
 
+    /// The one frame that shows the mood best, for people who turn motion off.
+    var bestFrame: Int {
+        switch self {
+        case .didIt, .bigOne: 5
+        case .avoidedIt, .rest: 7
+        case .moment, .hardOne: 4
+        case .funny, .treat: 3
+        }
+    }
+
     func picture(_ frame: Int) -> String {
         "Stickers/\(rawValue)-\(frame)"
     }

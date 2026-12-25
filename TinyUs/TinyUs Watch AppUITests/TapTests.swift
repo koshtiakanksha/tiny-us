@@ -9,10 +9,11 @@ import XCTest
 
 @MainActor
 final class TapTests: XCTestCase {
-    private func open(startingWith activity: String? = nil) -> XCUIElement {
+    private func open(startingWith activity: String? = nil, hint: Bool = false) -> XCUIElement {
         let app = XCUIApplication()
         // "-activity walking" makes the app start as if walking was saved.
         if let activity { app.launchArguments = ["-activity", activity] }
+        app.launchArguments += ["-hasSeenCrownHint", hint ? "NO" : "YES"]
         app.launch()
         let her = app.buttons["Your tiny character"]
         XCTAssertTrue(her.waitForExistence(timeout: 10))
@@ -52,5 +53,36 @@ final class TapTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         XCUIApplication().terminate()
         XCTAssertEqual(value(open()), picked)
+    }
+
+    func testSwipingChangesTheActivityLikeTheCrown() {
+        let her = open(startingWith: "walking")
+        her.swipeUp()
+        XCTAssertEqual(value(her), "resting")
+        her.swipeDown()
+        her.swipeDown()
+        XCTAssertEqual(value(her), "studying")
+        // Already at the first one, so nothing happens.
+        her.swipeDown()
+        XCTAssertEqual(value(her), "studying")
+        // The crown carries on from where the swipes ended.
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
+        XCTAssertEqual(value(her), "walking")
+    }
+
+    func testTheHintLeavesOnceSheIsUsed() {
+        let her = open(startingWith: "walking", hint: true)
+        let hint = XCUIApplication().staticTexts["Turn the crown"]
+        XCTAssertTrue(hint.exists)
+        her.swipeUp()
+        XCTAssertTrue(hint.waitForNonExistence(timeout: 3))
+
+        // Seen once, so it stays away next time.
+        XCUIApplication().terminate()
+        let app = XCUIApplication()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(app.buttons["Your tiny character"].waitForExistence(timeout: 10))
+        XCTAssertFalse(hint.exists)
     }
 }

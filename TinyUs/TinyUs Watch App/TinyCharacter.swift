@@ -20,6 +20,8 @@ struct FlipBook {
     var times = 2
     /// What she looks like afterwards.
     var still: Page
+    /// The single page to show instead, when Reduce Motion is on.
+    var onlyPage: Page
 }
 
 protocol TinyCharacter {
@@ -34,7 +36,7 @@ struct StickerCharacter: TinyCharacter {
             // Working borrows the study desk until it has its own drawings.
             let picture = "Stickers/studying-0"
             let pages = (0..<StudyDesk.steps).map { Page.stickerAtDesk(picture, step: $0) }
-            return FlipBook(pages: pages, times: 1, still: pages[pages.count - 1])
+            return FlipBook(pages: pages, times: 1, still: pages[pages.count - 1], onlyPage: pages[pages.count - 1])
         case .resting:
             return book(for: .rest, endingOn: 8)
         case .walking:
@@ -45,7 +47,8 @@ struct StickerCharacter: TinyCharacter {
             return book(for: .treat, endingOn: 0)
         case .breathing:
             // Stand-in: one calm picture with her eyes closed.
-            return FlipBook(pages: [], still: .sticker(Mood.rest.picture(6)))
+            let calm = Page.sticker(Mood.rest.picture(6))
+            return FlipBook(pages: [], still: calm, onlyPage: calm)
         }
     }
 
@@ -56,7 +59,8 @@ struct StickerCharacter: TinyCharacter {
     private func book(for mood: Mood, endingOn last: Int) -> FlipBook {
         FlipBook(
             pages: (0..<Mood.frameCount).map { .sticker(mood.picture($0)) },
-            still: .sticker(mood.picture(last))
+            still: .sticker(mood.picture(last)),
+            onlyPage: .sticker(mood.picture(mood.bestFrame))
         )
     }
 }
