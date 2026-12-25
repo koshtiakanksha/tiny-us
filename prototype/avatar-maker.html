@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Tiny avatar maker</title>
+<meta name="claude:search" content="An avatar maker for a tiny character that lives on a smartwatch. Pick skin, hair, eyes, glasses, beard and clothes in muted colours, and see the same character hanging out, studying or resting on a watch screen. Similar to a Bitmoji or Snapchat avatar builder.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6ddd5,#1d191b);--ink:light-dark(#2b2320,#efe5dc);--soft:light-dark(#695b54,#b3a59c);--card:light-dark(#f5efe9,#2a2426);--pick:light-dark(#2b2320,#e3c98f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+h1,h2{font-family:"Baloo 2",Figtree,sans-serif;line-height:1.1;margin:0}h1{font-size:32px}h2{font-size:18px;font-weight:600;margin:16px 0 8px}
+button{font:inherit;font-weight:600;color:inherit;border:0;background:var(--card);min-height:44px;border-radius:22px;padding:0 16px;cursor:pointer}:focus-visible{outline:3px solid var(--pick);outline-offset:2px}
+main{display:grid;gap:20px;padding:20px 16px 40px;max-width:980px;margin:auto}
+#left{display:grid;justify-items:center;gap:14px;align-content:start}
+#w{width:236px;height:284px;border-radius:66px;background:linear-gradient(100deg,#4a4543,#1b1817 30%,#2c2725 80%,#5a5452);padding:11px}#w>div{height:100%;border-radius:56px;overflow:hidden;background:#1d191b}#w svg{display:block;width:100%;height:100%}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:8px}.opts button{padding:3px;border-radius:18px;font-size:13px;font-weight:500;line-height:1.2;background:#2a2426;color:#efe5dc;padding-bottom:7px}.opts svg{display:block;width:100%}.opts [aria-pressed=true]{outline:3px solid var(--pick);background:#3a3134}
+.sw{display:flex;flex-wrap:wrap;gap:8px}.sw button{width:44px;padding:0;border:3px solid var(--bg)}.sw [aria-pressed=true]{outline:3px solid var(--pick)}
+#msg{min-height:1.5em;color:var(--soft);margin:0;font-size:15px}
+@keyframes br{50%{transform:scale(1.008,1.018)}}#w .who{transform-origin:100px 206px;animation:br 4.6s ease-in-out infinite}
+@media(min-width:760px){main{grid-template-columns:270px minmax(0,1fr);padding-top:36px;gap:40px}#left{position:sticky;top:24px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><main>
+<section id="left"><h1>Make your tiny you</h1><div id="w"><div id="scr"></div></div>
+<div class="row" id="pose"><button data-p="hang">Hanging out</button><button data-p="study">Studying</button><button data-p="rest">Resting</button></div>
+<div class="row"><button id="rand">Surprise me</button><button id="copy">Copy my avatar</button></div><p id="msg" role="status"></p></section>
+<section id="right"></section></main>
+<script>
+{
+const O='#2a1f1d',$=i=>document.getElementById(i);
+const SK=['#f0cfb8','#e2b495','#cf9b78','#b57f5e','#8f6148','#6a4636'],HC=['#2f2726','#4a3833','#6d4c3d','#97694c','#c3a06f','#8d5a52','#a7a09c','#7d7196'],CC=['#c9ae6f','#8f98b8','#b98f8f','#93a78f','#a898b8','#d5c8ba','#6d7a8c','#4d4547'];
+const st=(w=3)=>`fill="none" stroke="${O}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
+const p=(d,f)=>`<path d="${d}" fill="${f}" stroke="${O}" stroke-width="2.6" stroke-linejoin="round"/>`;
+const F={sweep:'M51 94C43 44 72 28 102 28 133 28 157 46 149 94 147 76 137 62 119 54 107 70 79 78 61 78 56 82 53 87 51 94Z',mid:'M51 98C43 44 72 28 100 28S157 44 149 98C147 80 127 68 100 46 73 68 53 80 51 98Z',bang:'M51 96C43 44 72 28 100 28S157 44 149 96C149 88 147 80 144 76Q122 70 100 73T56 76C53 80 51 88 51 96Z',short:'M52 84C46 42 74 30 100 30S154 42 148 84C145 70 139 62 131 59 112 64 88 62 71 57 61 62 55 71 52 84Z',quiff:'M52 84C45 54 64 42 74 40 82 20 124 14 139 32 152 42 154 62 148 84 145 70 139 60 130 55 112 60 90 60 74 55 62 62 55 71 52 84Z'};
+const B={wavy:'M100 24C50 22 39 60 42 94 43 112 27 120 31 140 34 154 25 163 33 179 43 194 66 192 78 180H122C134 192 157 194 167 179 175 163 166 154 169 140 173 120 157 112 158 94 161 60 150 22 100 24Z',straight:'M100 25C52 25 43 58 43 94V184Q60 192 78 186H122Q140 192 157 184V94C157 58 148 25 100 25Z',bob:'M100 25C52 25 43 58 42 94 41 112 38 122 40 134 50 146 66 144 74 138H126C134 144 150 146 160 134 162 122 159 112 158 94 157 58 148 25 100 25Z',pony:'M136 44C178 40 190 84 180 120 176 140 166 150 154 154 162 128 158 96 134 78Z'};
+const lock=c=>p('M53 104C58 120 46 128 51 142 55 154 47 162 56 176 68 182 76 172 74 158 71 144 77 134 70 120Z',c)+p('M147 104C142 120 154 128 149 142 145 154 153 162 144 176 132 182 124 172 126 158 129 144 123 134 130 120Z',c);
+const sl=c=>p('M52 100V178Q64 184 72 178V122Z',c)+p('M148 100V178Q136 184 128 178V122Z',c);
+const curls=c=>{let a='',b='';for(let i=0;i<15;i++){const t=(165+i*210/14)*Math.PI/180;a+=`<circle cx="${100+53*Math.cos(t)}" cy="${78+48*Math.sin(t)}" r="18" fill="${c}" stroke="${O}" stroke-width="2.6"/>`}for(let i=0;i<7;i++)b+=`<circle cx="${64+i*12}" cy="${56-Math.sin(i/6*3.14)*8}" r="11" fill="${c}"/>`;return[a+`<ellipse cx="100" cy="76" rx="56" ry="50" fill="${c}"/>`,b]};
+const shine=`<path d="M70 42Q82 34 98 35" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="6" stroke-linecap="round"/>`;
+const HAIR={wavy:['Wavy',(c)=>[p(B.wavy,c),p(F.sweep,c)+shine,lock(c)]],straight:['Straight',c=>[p(B.straight,c),p(F.mid,c)+shine,sl(c)]],bangs:['Bangs',c=>[p(B.straight,c),p(F.bang,c)+shine,sl(c)]],bob:['Bob',c=>[p(B.bob,c),p(F.sweep,c)+shine,'']],bun:['Bun',c=>[`<circle cx="100" cy="20" r="17" fill="${c}" stroke="${O}" stroke-width="2.6"/>`,p(F.mid,c)+shine,'']],pony:['Ponytail',c=>[p(B.pony,c),p(F.sweep,c)+shine,'']],curly:['Curly',c=>{const[a,b]=curls(c);return[a,b,'']}],short:['Short',c=>['',p(F.short,c)+shine,'']],quiff:['Quiff',c=>['',p(F.quiff,c)+shine,'']],buzz:['Buzz',c=>['',`<path d="M54 78C54 50 76 43 100 43S146 50 146 78C140 64 128 58 100 58S60 64 54 78Z" fill="${c}" opacity=".7"/>`,'']],bald:['Bald',()=>['','','']],
+ scarf:['Headscarf',(c,k)=>[p('M100 26C48 26 40 66 42 98 44 126 36 144 40 164H160C164 144 156 126 158 98 160 66 152 26 100 26Z',k),'',p('M58 86C58 58 76 48 100 48S142 58 142 86C142 118 124 131 100 131S58 118 58 86ZM42 98C40 58 58 26 100 26S160 58 158 98C156 130 152 146 146 158 122 172 78 172 54 158 48 146 44 130 42 98Z',k).replace('fill=','fill-rule="evenodd" fill=')+`<path d="M60 128Q84 152 134 146" ${st(2.2)} opacity=".5"/>`]],turban:['Turban',(c,k)=>['',p('M48 76C38 40 66 14 100 14S162 40 152 76C138 60 118 54 100 40 82 54 62 60 48 76Z',k)+`<path d="M56 48Q84 46 100 40M144 48Q116 46 100 40M70 26Q90 32 100 40M130 26Q110 32 100 40" ${st(2.2)} opacity=".55"/>`,'']]};
+const TOP={sweater:['Sweater',()=>`<path d="M78 149Q100 170 122 149" ${st(5)} opacity=".35"/><path d="M80 148Q100 164 120 148" ${st()}/>`],hoodie:['Hoodie',()=>`<path d="M74 150C80 176 120 176 126 150" ${st()}/><path d="M66 156C76 188 124 188 134 156" ${st(2.4)}/><path d="M90 174V190M110 174V190" ${st(2.6)}/>`],shirt:['Shirt',()=>`<path d="M84 146 74 158 88 172 100 156 112 172 126 158 116 146" fill="#fff" fill-opacity=".25" stroke="${O}" stroke-width="2.6" stroke-linejoin="round"/><path d="M100 158V206" ${st(2.4)}/><circle cx="106" cy="182" r="1.8" fill="${O}"/>`],kurta:['Kurta',()=>`<path d="M82 147Q100 160 118 147M100 156V188" ${st()}/><path d="M92 158V188Q100 194 108 188V158" fill="none" stroke="#efe5dc" stroke-opacity=".6" stroke-width="2.2" stroke-dasharray="1 4.5" stroke-linecap="round"/>`]};
+const GL={none:['None',()=>''],round:['Round',()=>`<circle cx="81" cy="92" r="14" ${st(2.8)}/><circle cx="119" cy="92" r="14" ${st(2.8)}/><path d="M95 91q5-3 10 0M67 90l-10-3M133 90l10-3" ${st(2.8)}/>`],square:['Square',()=>`<rect x="66" y="81" width="29" height="22" rx="6" ${st(2.8)}/><rect x="105" y="81" width="29" height="22" rx="6" ${st(2.8)}/><path d="M95 90h10M66 89l-9-2M134 89l9-2" ${st(2.8)}/>`]};
+const BD={none:['None',()=>''],stub:['Stubble',c=>`<path d="M58 98C61 122 80 130 100 130S139 122 142 98C136 108 128 111 118 109 110 105 90 105 82 109 72 111 64 108 58 98Z" fill="${c}" opacity=".3"/>`],mous:['Moustache',c=>`<path d="M100 105C92 101 82 104 78 111 86 114 95 112 100 109 105 112 114 114 122 111 118 104 108 101 100 105Z" fill="${c}"/>`],beard:['Beard',c=>p('M56 94C57 126 78 137 100 137S143 126 144 94C139 106 131 109 119 107 110 102 90 102 81 107 69 109 61 106 56 94Z',c)]};
+const PART={hair:['Hair',HAIR],glasses:['Glasses',GL],beard:['Beard',BD],top:['Clothes',TOP]},COL={skin:['Skin',SK],hc:['Hair colour',HC],cc:['Clothes colour',CC]};
+let A={hair:'wavy',glasses:'none',beard:'none',top:'sweater',skin:1,hc:1,cc:0},pose='hang';
+try{const v=JSON.parse(localStorage.getItem('tiny-avatar'));for(const k in A)if(v&&(PART[k]?PART[k][1][v[k]]:COL[k][1][v[k]]))A[k]=v[k]}catch{}
+function who(a,ps='hang'){
+ const s=SK[a.skin],h=HC[a.hc],c=CC[a.cc],[bk,fr,lk]=HAIR[a.hair][1](h,c),down=ps!=='hang';
+ const eyes=down?`<path d="M73 92q8 7 16 0M111 92q8 7 16 0" ${st(3.4)}/>`:[81,119].map(x=>`<ellipse cx="${x}" cy="92" rx="6.2" ry="7.6" fill="${O}"/><circle cx="${x+2}" cy="89" r="2.2" fill="#fff" fill-opacity=".85"/>`).join('');
+ const head=`<g${down?' transform="rotate(4 100 140)"':''}>${`<circle cx="54" cy="94" r="8" fill="${s}" stroke="${O}" stroke-width="2.6"/><circle cx="146" cy="94" r="8" fill="${s}" stroke="${O}" stroke-width="2.6"/>`}<ellipse cx="100" cy="88" rx="46" ry="43" fill="${s}" stroke="${O}" stroke-width="2.6"/><ellipse cx="68" cy="106" rx="8" ry="5" fill="#b5524a" opacity=".2"/><ellipse cx="132" cy="106" rx="8" ry="5" fill="#b5524a" opacity=".2"/>${BD[a.beard][1](h)}<path d="M92 ${a.beard==='mous'?117:113}q8 6 16 0" ${st(2.8)}/><path d="M99 101q3 2 4-1" ${st(2)} opacity=".6"/>${eyes}<path d="M73 79q7-5 14-2M113 77q7-3 14 2" stroke="${a.hair==='scarf'?HC[0]:h}" stroke-width="3.6" fill="none" stroke-linecap="round"/>${fr}${GL[a.glasses][1]()}</g>`;
+ const body=`<path d="M91 122V152Q100 158 109 152V122Z" fill="${s}" stroke="${O}" stroke-width="2.6"/>`+p('M42 210C42 168 62 152 86 147Q100 160 114 147C138 152 158 168 158 210Z',c)+TOP[a.top][1]();
+ let ex='';const arm=d=>`<path d="${d}" ${st(25)}/><path d="${d}" fill="none" stroke="${c}" stroke-width="20" stroke-linecap="round"/>`,hand=(x,y)=>`<circle cx="${x}" cy="${y}" r="8.5" fill="${s}" stroke="${O}" stroke-width="2.6"/>`;
+ if(ps==='study')ex=`<path d="M-40 176H240V280H-40Z" fill="#3a2f31"/>`+p('M50 180 100 187 150 180 158 210 100 217 42 210Z','#cfc4b8')+`<path d="M100 187V216M60 191l30 4M58 200l32 4M110 196q4-4 7 0t7-1" ${st(2.2)} opacity=".7"/>`+arm('M44 168Q30 192 48 198')+arm('M156 168Q172 192 150 198')+hand(58,198)+`<path d="M125 200 143 174" ${st(4.6)}/>`+hand(140,197);
+ if(ps==='rest')ex=p('M56 172Q100 160 144 172L150 212H50Z','#cfc4b8')+arm('M46 178Q48 200 76 200')+arm('M154 178Q152 200 124 200')+hand(86,200)+hand(114,200);
+ return`<g class="who"><g${down?' transform="rotate(4 100 140)"':''}>${bk}</g>${body}${a.hair==='scarf'?head+lk:lk+head}</g>${ex}`}
+const svg=(a,ps,v)=>`<svg viewBox="${v||'-6 -34 212 260'}" aria-hidden="true">${who(a,ps)}</svg>`;
+$('right').innerHTML=['skin','hair','hc','glasses','beard','top','cc'].map(k=>PART[k]?`<h2>${PART[k][0]}</h2><div class="opts" data-k="${k}"></div>`:`<h2>${COL[k][0]}</h2><div class="sw" data-k="${k}">${COL[k][1].map((c,i)=>`<button data-v="${i}" style="background:${c}" aria-label="${COL[k][0]} ${i+1}"></button>`).join('')}</div>`).join('');
+function draw(){$('scr').innerHTML=svg(A,pose);
+ document.querySelectorAll('.opts').forEach(d=>{const k=d.dataset.k,f=document.activeElement?.closest?.('.opts')===d&&document.activeElement.dataset.v;d.innerHTML=Object.entries(PART[k][1]).map(([v,[n]])=>`<button data-v="${v}" aria-pressed="${A[k]===v}">${svg({...A,[k]:v},'hang',k==='top'?'34 118 132 90':'14 -6 172 160')}${n}</button>`).join('');if(f)d.querySelector(`[data-v="${f}"]`)?.focus()});
+ document.querySelectorAll('.sw button').forEach(b=>b.setAttribute('aria-pressed',A[b.parentNode.dataset.k]===+b.dataset.v));
+ document.querySelectorAll('#pose button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pose));
+ try{localStorage.setItem('tiny-avatar',JSON.stringify(A))}catch{}}
+$('right').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const k=b.parentNode.dataset.k;A[k]=PART[k]?b.dataset.v:+b.dataset.v;draw()};
+$('pose').onclick=e=>{if(e.target.dataset.p){pose=e.target.dataset.p;draw()}};
+$('rand').onclick=()=>{const r=n=>Math.random()*n|0;for(const k in PART){const v=Object.keys(PART[k][1]);A[k]=v[r(v.length)]}if(Math.random()<.6)A.beard='none';if(Math.random()<.5)A.glasses='none';for(const k in COL)A[k]=r(COL[k][1].length);draw()};
+$('copy').onclick=async()=>{const t=JSON.stringify(A);try{await navigator.clipboard.writeText(t);$('msg').textContent='Copied. This little code is your whole avatar.'}catch{$('msg').textContent=t}};
+window.claude?.hot?.snapshot?.(()=>({pose}));pose=window.claude?.hot?.data?.pose||pose;draw();
+}
+</script></body></html>
