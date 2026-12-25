@@ -114,8 +114,7 @@
         "VALIDATE_PRODUCT[config=Release]": "YES",
         "WATCHOS_DEPLOYMENT_TARGET": "26.0",
       },
-    },
-    {
+    }, {
       "name": "TinyUs Watch AppTests",
       "id": "240A3CD230DEFC4A009AC415",
       "product": "Products/TinyUs Watch AppTests.xctest",
@@ -130,7 +129,6 @@
       ],
       "build-settings": {
         "BUNDLE_LOADER": "$(TEST_HOST)",
-        "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/TinyUs Watch App.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TinyUs Watch App",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
         "GENERATE_INFOPLIST_FILE": "YES",
@@ -143,10 +141,10 @@
         "SWIFT_EMIT_LOC_STRINGS": "NO",
         "SWIFT_VERSION": "5.0",
         "TARGETED_DEVICE_FAMILY": "4",
+        "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/TinyUs Watch App.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/TinyUs Watch App",
         "WATCHOS_DEPLOYMENT_TARGET": "26.0",
       },
-    },
-    {
+    }, {
       "name": "TinyUs Watch AppUITests",
       "id": "240A3CD330DEFC4A009AC415",
       "product": "Products/TinyUs Watch AppUITests.xctest",
@@ -160,7 +158,6 @@
         "resources",
       ],
       "build-settings": {
-        "TEST_TARGET_NAME": "TinyUs Watch App",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
         "GENERATE_INFOPLIST_FILE": "YES",
@@ -172,6 +169,7 @@
         "SWIFT_EMIT_LOC_STRINGS": "NO",
         "SWIFT_VERSION": "5.0",
         "TARGETED_DEVICE_FAMILY": "4",
+        "TEST_TARGET_NAME": "TinyUs Watch App",
         "WATCHOS_DEPLOYMENT_TARGET": "26.0",
       },
     },

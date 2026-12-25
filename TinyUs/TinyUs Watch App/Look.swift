@@ -8,8 +8,19 @@
 import SwiftUI
 
 extension Color {
-    /// The dark background, #1d191b.
-    static let night = Color(red: 0x1d / 255, green: 0x19 / 255, blue: 0x1b / 255)
-    /// The inside of her bubble, #2c2c43: a muted lavender from the prototype.
-    static let bubble = Color(red: 0x2c / 255, green: 0x2c / 255, blue: 0x43 / 255)
+    /// The dark background.
+    static let night = Color(hex: 0x1d191b)
+    /// The inside of her bubble: a muted lavender from the prototype.
+    static let bubble = Color(hex: 0x2c2c43)
+    /// Small words.
+    static let softText = Color(hex: 0xc9b1a7)
+
+    /// Lets us write colours the way the web does, such as 0x1d191b.
+    init(hex: Int) {
+        self.init(
+            red: Double(hex >> 16 & 0xff) / 255,
+            green: Double(hex >> 8 & 0xff) / 255,
+            blue: Double(hex & 0xff) / 255
+        )
+    }
 }

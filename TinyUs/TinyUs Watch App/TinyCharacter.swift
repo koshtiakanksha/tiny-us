@@ -1,0 +1,62 @@
+//
+//  TinyCharacter.swift
+//  TinyUs Watch App
+//
+//  A character is anything that can give a flip book for an activity or a mood.
+//  Stickers are the first kind. Avatars will be the second, in Stage 2.
+//
+
+/// One page of a flip book: what to draw at one moment.
+enum Page: Equatable {
+    /// A picture from Assets, by name.
+    case sticker(String)
+    /// The same, sitting at the study desk. The step moves the pencil.
+    case stickerAtDesk(String, step: Int)
+}
+
+struct FlipBook {
+    /// The pages to play. Empty means she simply stays still.
+    var pages: [Page]
+    var times = 2
+    /// What she looks like afterwards.
+    var still: Page
+}
+
+protocol TinyCharacter {
+    func book(for activity: Activity) -> FlipBook
+    func book(for mood: Mood) -> FlipBook
+}
+
+struct StickerCharacter: TinyCharacter {
+    func book(for activity: Activity) -> FlipBook {
+        switch activity {
+        case .studying, .working:
+            // Working borrows the study desk until it has its own drawings.
+            let picture = "Stickers/studying-0"
+            let pages = (0..<StudyDesk.steps).map { Page.stickerAtDesk(picture, step: $0) }
+            return FlipBook(pages: pages, times: 1, still: pages[pages.count - 1])
+        case .resting:
+            return book(for: .rest, endingOn: 8)
+        case .walking:
+            // Stand-in until there is walking art.
+            return book(for: .didIt, endingOn: 0)
+        case .eating:
+            // Stand-in until there is eating art.
+            return book(for: .treat, endingOn: 0)
+        case .breathing:
+            // Stand-in: one calm picture with her eyes closed.
+            return FlipBook(pages: [], still: .sticker(Mood.rest.picture(6)))
+        }
+    }
+
+    func book(for mood: Mood) -> FlipBook {
+        book(for: mood, endingOn: Mood.frameCount - 1)
+    }
+
+    private func book(for mood: Mood, endingOn last: Int) -> FlipBook {
+        FlipBook(
+            pages: (0..<Mood.frameCount).map { .sticker(mood.picture($0)) },
+            still: .sticker(mood.picture(last))
+        )
+    }
+}

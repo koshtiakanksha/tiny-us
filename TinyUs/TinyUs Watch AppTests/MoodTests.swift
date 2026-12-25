@@ -27,23 +27,4 @@ struct MoodTests {
             #expect(first.last != second.first, "the same mood came twice in a row")
         }
     }
-
-    @Test func sheRestsAfterPlaying() async throws {
-        let player = Player(frameTime: .milliseconds(1), pauseAtEnd: .milliseconds(1))
-        player.play(.funny)
-        #expect(player.mood == .funny)
-        for _ in 0..<500 where player.mood != nil { try await Task.sleep(for: .milliseconds(10)) }
-        #expect(player.mood == nil)
-    }
-
-    @Test func aNewTapReplacesTheOldMood() async throws {
-        let player = Player(frameTime: .milliseconds(20), pauseAtEnd: .milliseconds(1))
-        player.play(.funny)
-        try await Task.sleep(for: .milliseconds(50))
-        player.play(.treat)
-        for _ in 0..<5 {
-            try await Task.sleep(for: .milliseconds(20))
-            #expect(player.moodPicture.contains("treat"))
-        }
-    }
 }

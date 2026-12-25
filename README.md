@@ -8,8 +8,8 @@ It is meant to be calm and kind: no sound by default, no streaks, no points, no 
 
 I'm building this one small step at a time, and learning Swift along the way.
 
-- **Now:** the character lives in her bubble on the watch. Tap her and she shows one of 8 moods, then rests. The iPhone app is nearly empty
-- **Next:** picking an activity, and a watch face widget
+- **Now:** the character lives in her bubble on the watch. Turn the crown to pick what she is doing, or tap her for one of 8 moods. Some activities use stand-in drawings. The iPhone app is nearly empty
+- **Next:** a watch face widget, and going still when the wrist is down
 - **Later:** an avatar maker, guided breathing, and sharing with a partner or friends
 
 The full plan is in [docs/PLAN.md](docs/PLAN.md).

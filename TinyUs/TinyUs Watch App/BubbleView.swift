@@ -2,16 +2,15 @@
 //  BubbleView.swift
 //  TinyUs Watch App
 //
-//  A soft round bubble with a picture of the character inside.
+//  A soft round bubble with the character inside.
 //
 
 import SwiftUI
 
 struct BubbleView: View {
-    /// Names of pictures in Assets, such as "Stickers/did-it-0".
-    let restingPicture: String
-    let moodPicture: String
-    let isResting: Bool
+    let page: Page
+    let still: Page
+    let isPlaying: Bool
 
     var body: some View {
         Circle()
@@ -20,13 +19,14 @@ struct BubbleView: View {
                 // Only one of these shows, except while one fades into the other.
                 // "plusLighter" adds them up, so she never looks see-through.
                 ZStack {
-                    layer(restingPicture, opacity: isResting ? 1 : 0)
-                    layer(moodPicture, opacity: isResting ? 0 : 1)
+                    PageView(page: still)
+                        .opacity(isPlaying ? 0 : 1)
+                        .blendMode(.plusLighter)
+                    PageView(page: page)
+                        .opacity(isPlaying ? 1 : 0)
+                        .blendMode(.plusLighter)
                 }
                 .compositingGroup()
-                    // The drawings end in a flat line. Moving her down lets the
-                    // bubble's curve hide it.
-                    .offset(y: 9)
             }
             .mask {
                 // Round at the bottom, open at the top, so stars and sparkles
@@ -42,16 +42,8 @@ struct BubbleView: View {
             .accessibilityElement()
             .accessibilityLabel("Your tiny character")
     }
-
-    private func layer(_ picture: String, opacity: Double) -> some View {
-        Image(picture)
-            .resizable()
-            .scaledToFit()
-            .opacity(opacity)
-            .blendMode(.plusLighter)
-    }
 }
 
 #Preview {
-    BubbleView(restingPicture: "Stickers/did-it-0", moodPicture: "Stickers/funny-3", isResting: true)
+    BubbleView(page: .sticker(""), still: .sticker("Stickers/did-it-0"), isPlaying: false)
 }

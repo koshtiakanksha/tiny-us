@@ -2,8 +2,8 @@
 //  Player.swift
 //  TinyUs Watch App
 //
-//  Decides which picture shows right now. It works like a flip book:
-//  9 pictures, 120 ms each, played twice. Then she rests.
+//  Decides which page of the flip book shows right now, 120 ms a page.
+//  When a book ends, she goes back to the still picture of her activity.
 //
 
 import Observation
@@ -11,48 +11,90 @@ import SwiftUI
 
 @Observable
 final class Player {
-    /// What she looks like when nothing is playing.
-    static let restingPicture = Mood.didIt.picture(0)
-
-    /// The current page of the flip book. Hidden while she is resting.
-    private(set) var moodPicture = Player.restingPicture
-    /// The mood being played, or nil when she is resting.
+    private(set) var activity: Activity
+    /// The mood being played, or nil.
     private(set) var mood: Mood?
+    /// The current page. Hidden while she is still.
+    private(set) var page: Page
+    private(set) var isPlaying = false
 
-    private let frameTime: Duration
-    private let pauseAtEnd: Duration
+    /// How she looks when nothing is playing.
+    var stillPage: Page { character.book(for: activity).still }
+
+    private let character: any TinyCharacter
+    private let store: ActivityStore
+    private let pageTime: Duration
+    private let settleTime: Duration
     private var bag = MoodBag()
     private var playing: Task<Void, Never>?
 
-    init(frameTime: Duration = .milliseconds(120), pauseAtEnd: Duration = .milliseconds(600)) {
-        self.frameTime = frameTime
-        self.pauseAtEnd = pauseAtEnd
+    init(
+        character: any TinyCharacter = StickerCharacter(),
+        store: ActivityStore = ActivityStore(),
+        pageTime: Duration = .milliseconds(120),
+        settleTime: Duration = .milliseconds(600)
+    ) {
+        self.character = character
+        self.store = store
+        self.pageTime = pageTime
+        self.settleTime = settleTime
+        let saved = store.load()
+        activity = saved
+        page = character.book(for: saved).still
+    }
+
+    func playActivity() {
+        mood = nil
+        play(character.book(for: activity))
     }
 
     func playNextMood() {
-        play(bag.next())
+        let next = bag.next()
+        mood = next
+        play(character.book(for: next))
     }
 
-    func play(_ mood: Mood, times: Int = 2) {
-        // A new tap replaces whatever was playing.
+    /// Called at every click of the crown. She changes at once, but the choice
+    /// is only saved and played when the crown has stopped for a moment.
+    func turn(to new: Activity) {
+        guard new != activity else { return }
         playing?.cancel()
-        moodPicture = mood.picture(0)
-        self.mood = mood
+        mood = nil
+        isPlaying = false
+        activity = new
+        playing = Task {
+            guard (try? await Task.sleep(for: settleTime)) != nil else { return }
+            store.save(new)
+            playActivity()
+        }
+    }
+
+    private func play(_ book: FlipBook) {
+        // Something new replaces whatever was playing.
+        playing?.cancel()
+        guard let first = book.pages.first else {
+            isPlaying = false
+            return
+        }
+        page = first
+        isPlaying = true
         playing = Task {
             do {
-                for _ in 0..<times {
-                    for frame in 0..<Mood.frameCount {
-                        moodPicture = mood.picture(frame)
-                        try await Task.sleep(for: frameTime)
+                for _ in 0..<book.times {
+                    for next in book.pages {
+                        page = next
+                        try await Task.sleep(for: pageTime)
                     }
                 }
-                try await Task.sleep(for: pauseAtEnd)
-                // A soft fade back, so her clothes don't change with a jump.
+                page = book.still
+                try await Task.sleep(for: settleTime)
+                // A soft fade back, so nothing changes with a jump.
                 withAnimation(.easeInOut(duration: 0.4)) {
-                    self.mood = nil
+                    isPlaying = false
+                    mood = nil
                 }
             } catch {
-                // Cancelled by a new tap, which is already playing. Nothing to do.
+                // Cancelled, because something new is already playing.
             }
         }
     }

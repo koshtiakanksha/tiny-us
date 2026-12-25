@@ -1,0 +1,36 @@
+//
+//  PageView.swift
+//  TinyUs Watch App
+//
+//  Draws one page of the flip book.
+//
+
+import SwiftUI
+
+struct PageView: View {
+    let page: Page
+
+    var body: some View {
+        switch page {
+        case .sticker(let name):
+            Image(name)
+                .resizable()
+                .scaledToFit()
+                // The drawings end in a flat line. Moving her down lets the
+                // bubble's curve hide it.
+                .offset(y: 9)
+        case .stickerAtDesk(let name, let step):
+            GeometryReader { space in
+                let size = space.size.width
+                Image(name)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: size * 0.82)
+                    .position(x: size * 0.5, y: size * 0.44)
+                StudyDesk(step: step)
+            }
+            // Flatten her and the desk into one picture before it is faded.
+            .compositingGroup()
+        }
+    }
+}
