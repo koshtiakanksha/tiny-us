@@ -8,16 +8,22 @@
 import SwiftUI
 
 struct BubbleView: View {
-    /// The picture's name in Assets, such as "Stickers/did-it-0".
-    let picture: String
+    /// Names of pictures in Assets, such as "Stickers/did-it-0".
+    let restingPicture: String
+    let moodPicture: String
+    let isResting: Bool
 
     var body: some View {
         Circle()
             .fill(Color.bubble)
             .overlay {
-                Image(picture)
-                    .resizable()
-                    .scaledToFit()
+                // Only one of these shows, except while one fades into the other.
+                // "plusLighter" adds them up, so she never looks see-through.
+                ZStack {
+                    layer(restingPicture, opacity: isResting ? 1 : 0)
+                    layer(moodPicture, opacity: isResting ? 0 : 1)
+                }
+                .compositingGroup()
                     // The drawings end in a flat line. Moving her down lets the
                     // bubble's curve hide it.
                     .offset(y: 9)
@@ -36,8 +42,16 @@ struct BubbleView: View {
             .accessibilityElement()
             .accessibilityLabel("Your tiny character")
     }
+
+    private func layer(_ picture: String, opacity: Double) -> some View {
+        Image(picture)
+            .resizable()
+            .scaledToFit()
+            .opacity(opacity)
+            .blendMode(.plusLighter)
+    }
 }
 
 #Preview {
-    BubbleView(picture: "Stickers/did-it-0")
+    BubbleView(restingPicture: "Stickers/did-it-0", moodPicture: "Stickers/funny-3", isResting: true)
 }

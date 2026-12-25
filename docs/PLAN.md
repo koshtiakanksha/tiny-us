@@ -29,15 +29,7 @@ No accounts, no internet, no AI.
 
 Done when: it runs in the watch simulator and on Akanksha's watch, and the widget changes when she picks an activity.
 
-## Stage 2: breathe with me
-- Box breathing. A line runs around the screen edge: up on breathe in, across on hold, down on breathe out, back on hold
-- The character breathes along. 2 to 8 seconds a side, holds on or off
-- Soft wrist taps, so nobody has to look
-- "Dizzy? Stop and breathe normally." No heart rate numbers on screen
-
-Done when: you can follow it with your eyes closed.
-
-## Stage 3: make your own avatar
+## Stage 2: make your own avatar
 - Built on the iPhone, shown on the watch. Follow prototype/avatar-maker.html
 - Choices: skin, hair, hair colour, glasses, beard, clothes, clothes colour. Everyone sees every option, with no male or female split
 - Everyone can use this, Akanksha too. She can switch between her stickers and an avatar at any time
@@ -47,8 +39,16 @@ Done when: you can follow it with your eyes closed.
 
 Done when: two very different avatars both look right hanging out, studying, resting and breathing, at full size and as a small watch face picture.
 
+## Stage 3: breathe with me
+- Box breathing. A line runs around the screen edge: up on breathe in, across on hold, down on breathe out, back on hold
+- The character breathes along. 2 to 8 seconds a side, holds on or off
+- Soft wrist taps, so nobody has to look
+- "Dizzy? Stop and breathe normally." No heart rate numbers on screen
+
+Done when: you can follow it with your eyes closed.
+
 ## Stage 4: couple mode
-- Two people pair with a one-time code. Each uses their own avatar from stage 3. Each watch shows the OTHER person
+- Two people pair with a one-time code. Each uses their own avatar from stage 2. Each watch shows the OTHER person
 - You choose your own activity on your watch. Your partner sees your character doing it
 - The watch may suggest ("Looks like you're walking. Show that?") but never shares without a tap
 - A status fades to a neutral pose after 2 hours, so nobody looks stuck

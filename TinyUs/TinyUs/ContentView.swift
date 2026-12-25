@@ -2,7 +2,7 @@
 //  ContentView.swift
 //  TinyUs (iPhone)
 //
-//  Nearly empty on purpose. The avatar maker goes here in Stage 3.
+//  Nearly empty on purpose. The avatar maker goes here in Stage 2.
 //
 
 import SwiftUI

@@ -8,9 +8,9 @@ It is meant to be calm and kind: no sound by default, no streaks, no points, no 
 
 I'm building this one small step at a time, and learning Swift along the way.
 
-- **Now:** the character sits in her bubble on the watch, still for the moment. The iPhone app is nearly empty
-- **Next:** animation, moods, activities and a watch face widget
-- **Later:** guided breathing, an avatar maker, and sharing with a partner or friends
+- **Now:** the character lives in her bubble on the watch. Tap her and she shows one of 8 moods, then rests. The iPhone app is nearly empty
+- **Next:** picking an activity, and a watch face widget
+- **Later:** an avatar maker, guided breathing, and sharing with a partner or friends
 
 The full plan is in [docs/PLAN.md](docs/PLAN.md).
 
@@ -20,7 +20,7 @@ You need a Mac with Xcode (built with Xcode 27.3) and its watchOS simulator.
 
 1. Clone this repo and open `TinyUs/TinyUs.xcodeproj`.
 2. At the top of the window, pick the **TinyUs Watch App** scheme and an Apple Watch simulator.
-3. Press **Cmd + R**.
+3. Press **Cmd + R** to run, or **Cmd + U** to run the tests.
 
 For the iPhone app, pick the **TinyUs** scheme and an iPhone simulator. Both apps support version 26 and up of watchOS and iOS.
 
