@@ -1,0 +1,17 @@
+//
+//  TinyUsApp.swift
+//  TinyUs Watch App
+//
+//  Created by akoshti on 12/25/26.
+//
+
+import SwiftUI
+
+@main
+struct TinyUs_Watch_AppApp: App {
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+        }
+    }
+}
