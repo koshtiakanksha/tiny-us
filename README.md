@@ -8,8 +8,8 @@ It is meant to be calm and kind: no sound by default, no streaks, no points, no 
 
 I'm building this one small step at a time, and learning Swift along the way.
 
-- **Now:** a blank watch app with a linked iPhone app
-- **Next:** the character on the watch, with moods, activities and a watch face widget
+- **Now:** the character sits in her bubble on the watch, still for the moment. The iPhone app is nearly empty
+- **Next:** animation, moods, activities and a watch face widget
 - **Later:** guided breathing, an avatar maker, and sharing with a partner or friends
 
 The full plan is in [docs/PLAN.md](docs/PLAN.md).
@@ -31,4 +31,5 @@ To try the earlier web version, open `prototype/index.html` or `prototype/avatar
 - `TinyUs/`: the watch and iPhone apps, in SwiftUI
 - `prototype/`: the web version that the design comes from
 - `assets/stickers/`: the character art
+- `tools/prepare-stickers.swift`: copies the art into the app and tidies its edges
 - `docs/PLAN.md`: the idea and the stages
