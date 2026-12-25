@@ -26,6 +26,7 @@ Akanksha knows Python, web and ML. Swift and Xcode are new to her.
 
 ## Files
 - docs/PLAN.md: the idea, the stages and what "done" means
+- docs/TROUBLESHOOTING.md: problems we already solved, such as pairing the watch with the Mac
 - assets/stickers: 320px PNG frames, 9 per mood, about 120 ms per frame. "studying" has 1 frame
 - prototype/avatar-maker.html: the working avatar maker. Its SVG shapes, colours and part names are the source for the watch version. An avatar is saved as a small JSON of choices, never as a picture
 - prototype/index.html: the working web version. Use it for behaviour, wording and colours. Do not port it line by line
