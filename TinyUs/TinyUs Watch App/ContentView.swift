@@ -3,7 +3,8 @@
 //  TinyUs Watch App
 //
 //  The whole app: her, and one small word. Tap for a mood. Turn the crown, or
-//  swipe up and down, for an activity. "Breathing" can also start a session.
+//  swipe up and down, for an activity. "Breathing" and
+//  "studying" have a button to do it together.
 //
 
 import SwiftUI
@@ -24,10 +25,12 @@ struct ContentView: View {
     /// 5-4-3-2-1, while it is open.
     @State private var grounding: Grounding?
     @State private var wristWentDown: Date?
+    @State private var study = StudyTimer.shared
 
     private enum Question {
         case which
         case howLong(Breath.Pattern)
+        case studyLength
     }
 
     private static let hintKey = "hasSeenCrownHint"
@@ -53,6 +56,8 @@ struct ContentView: View {
                 .ignoresSafeArea()
             if breathing.phase != .idle {
                 BreathingView(breathing: breathing, page: player.stillPage, isAwake: isAwake)
+            } else if study.phase != .idle {
+                StudyView(timer: study, player: player, isAwake: isAwake)
             } else if let open = grounding {
                 GroundingView(
                     grounding: Binding { grounding ?? open } set: { grounding = $0 },
@@ -85,7 +90,9 @@ struct ContentView: View {
         .onChange(of: scenePhase) {
             switch scenePhase {
             case .background: breathing.left()
-            case .active: breathing.cameBack()
+            case .active:
+                breathing.cameBack()
+                study.catchUp()
             default: break
             }
         }
@@ -149,7 +156,9 @@ struct ContentView: View {
 
     @ViewBuilder private var word: some View {
         if player.activity == .breathing, !showsHint {
-            breatheButton
+            togetherButton("breathe", asks: .which)
+        } else if player.activity == .studying, !showsHint {
+            togetherButton("study", asks: .studyLength)
         } else {
             Text(showsHint ? "Turn the crown" : player.activity.rawValue)
                 .font(.system(size: 13, weight: .medium, design: .rounded))
@@ -183,20 +192,38 @@ struct ContentView: View {
                     }
                 }
             }) { ask(.which) }
+        case .studyLength:
+            ChoiceView(choices: [15, 25, 50].map { minutes in
+                Choice(title: "\(minutes) minutes") {
+                    withAnimation(.easeInOut(duration: 0.5)) {
+                        self.question = nil
+                        study.start(minutes: minutes, minute: Self.minute)
+                    }
+                }
+            }) { ask(nil) }
         }
+    }
+
+    /// 60 seconds, except in the button tests, which can't wait that long.
+    private static var minute: TimeInterval {
+        #if DEBUG
+        let short = UserDefaults.standard.double(forKey: "testMinute")
+        if short > 0 { return short }
+        #endif
+        return 60
     }
 
     private func ask(_ next: Question?) {
         withAnimation(.easeInOut(duration: 0.3)) { question = next }
     }
 
-    /// Opens the questions "which one?" and "how long?".
-    private var breatheButton: some View {
+    /// For the activities you can do together. Opens the first question.
+    private func togetherButton(_ title: String, asks first: Question) -> some View {
         Button {
             player.stop()
-            ask(.which)
+            ask(first)
         } label: {
-            Text("breathe")
+            Text(title)
                 .font(.system(size: 17, weight: .medium, design: .rounded))
                 .foregroundStyle(Color.softText)
                 .frame(width: 116, height: 38)
@@ -206,7 +233,7 @@ struct ContentView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Breathe with her")
+        .accessibilityLabel("\(title.capitalized) with her")
     }
 
     /// A swipe moves the crown's own value, so the two always agree.

@@ -47,6 +47,8 @@ Done when: you can follow it with your eyes closed.
 - She quietly studies with you at her desk, with very little on screen
 - Pick a length, as in the prototype: 15, 25 or 50 minutes
 - No points and no streaks. Stopping early is fine
+- The app only remembers when the session ends, so you can leave it. App closed at the end: one silent notification. App open: she taps instead
+- That notification counts toward the 3 a day (`NoticeBudget`). When they are used up, the timer still works, without the tap
 
 Done when: you can start it, forget about it, and get one soft tap at the end.
 

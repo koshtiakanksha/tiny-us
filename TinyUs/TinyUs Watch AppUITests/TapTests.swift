@@ -138,6 +138,45 @@ final class TapTests: XCTestCase {
         XCTAssertTrue(her.waitForExistence(timeout: 3))
     }
 
+    /// The watch asks this once, the first time a timer starts.
+    private func allowNotificationsIfAsked() {
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.Carousel").buttons["Allow"]
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
+    }
+
+    func testStudyingTogether() {
+        let her = open(startingWith: "studying")
+        let app = XCUIApplication()
+
+        // Start, close the app, open it again: she is still studying.
+        app.buttons["Study with her"].tap()
+        for choice in ["15 minutes", "25 minutes", "50 minutes"] {
+            XCTAssertTrue(app.buttons[choice].waitForExistence(timeout: 3), choice)
+            XCTAssertGreaterThanOrEqual(app.buttons[choice].frame.height, 40)
+        }
+        app.buttons["25 minutes"].tap()
+        allowNotificationsIfAsked()
+        XCTAssertTrue(app.staticTexts["25 min left"].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["25 min left"].waitForExistence(timeout: 10))
+
+        // Stopping early is fine.
+        app.buttons["I'm done"].tap()
+        XCTAssertTrue(app.buttons["I'm done"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(her.waitForExistence(timeout: 14))
+
+        // And one that runs to its end, with very short minutes.
+        app.terminate()
+        app.launchArguments = ["-activity", "studying", "-hasSeenCrownHint", "YES", "-testMinute", "0.6"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Study with her"].waitForExistence(timeout: 10))
+        app.buttons["Study with her"].tap()
+        app.buttons["15 minutes"].tap()
+        XCTAssertTrue(app.buttons["15 minutes. Stretch if you like."].waitForExistence(timeout: 14))
+        XCTAssertTrue(her.waitForExistence(timeout: 14))
+    }
+
     func testChangingYourMindGoesBackOneStepAtATime() {
         let her = open(startingWith: "breathing")
         let app = XCUIApplication()

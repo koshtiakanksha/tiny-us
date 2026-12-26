@@ -9,6 +9,10 @@ import SwiftUI
 
 @main
 struct TinyUs_Watch_AppApp: App {
+    init() {
+        StudyNotice.shared.listen()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
