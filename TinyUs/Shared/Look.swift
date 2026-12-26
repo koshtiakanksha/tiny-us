@@ -1,6 +1,6 @@
 //
 //  Look.swift
-//  TinyUs Watch App
+//  Shared by the watch app and the watch face widget
 //
 //  The app's colours, in one place.
 //

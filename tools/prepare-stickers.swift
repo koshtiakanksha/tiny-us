@@ -135,3 +135,24 @@ DispatchQueue.concurrentPerform(iterations: started.count) { i in
     }
 }
 print("\(started.count) pictures ready")
+
+// The widget is a separate small program with its own pictures. It only needs
+// the still ones, so it stays light.
+let stills = ["did-it-0", "treat-0", "rest-6", "rest-8", "studying-0"]
+let widget = URL(fileURLWithPath: "TinyUs/TinyUs Widget/Assets.xcassets")
+let widgetStickers = widget.appendingPathComponent("Stickers")
+try! files.createDirectory(at: widgetStickers, withIntermediateDirectories: true)
+for folder in [output, widgetStickers] {
+    writeJSON("""
+    { "info" : { "author" : "xcode", "version" : 1 }, "properties" : { "provides-namespace" : true } }
+    """, in: folder)
+}
+writeJSON("""
+{ "info" : { "author" : "xcode", "version" : 1 } }
+""", in: widget)
+for still in stills {
+    let copy = widgetStickers.appendingPathComponent(still + ".imageset")
+    try? files.removeItem(at: copy)
+    try! files.copyItem(at: output.appendingPathComponent(still + ".imageset"), to: copy)
+}
+print("\(stills.count) still pictures ready for the widget")

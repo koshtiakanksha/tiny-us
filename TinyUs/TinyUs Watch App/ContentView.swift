@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import WidgetKit
 
 struct ContentView: View {
     /// True when the wrist is down and the always-on screen is dimmed.
@@ -21,7 +22,11 @@ struct ContentView: View {
     private static let hintKey = "hasSeenCrownHint"
 
     init() {
-        let player = Player()
+        let store = ActivityStore {
+            // She picked something new, so the watch face needs a new picture.
+            WidgetCenter.shared.reloadTimelines(ofKind: FaceView.kind)
+        }
+        let player = Player(store: store)
         _player = State(initialValue: player)
         _crown = State(initialValue: Double(Activity.allCases.firstIndex(of: player.activity)!))
         _showsHint = State(initialValue: !UserDefaults.standard.bool(forKey: Self.hintKey))

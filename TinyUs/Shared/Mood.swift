@@ -1,6 +1,6 @@
 //
 //  Mood.swift
-//  TinyUs Watch App
+//  Shared by the watch app and the watch face widget
 //
 //  Her 8 moods, and a fair way to pick the next one.
 //

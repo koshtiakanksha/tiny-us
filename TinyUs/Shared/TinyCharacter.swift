@@ -1,6 +1,6 @@
 //
 //  TinyCharacter.swift
-//  TinyUs Watch App
+//  Shared by the watch app and the watch face widget
 //
 //  A character is anything that can give a flip book for an activity or a mood.
 //  Stickers are the first kind. Avatars will be the second, in Stage 6.

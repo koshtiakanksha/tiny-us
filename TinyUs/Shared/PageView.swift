@@ -1,6 +1,6 @@
 //
 //  PageView.swift
-//  TinyUs Watch App
+//  Shared by the watch app and the watch face widget
 //
 //  Draws one page of the flip book.
 //

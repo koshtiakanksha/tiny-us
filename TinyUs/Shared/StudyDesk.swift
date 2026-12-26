@@ -1,6 +1,6 @@
 //
 //  StudyDesk.swift
-//  TinyUs Watch App
+//  Shared by the watch app and the watch face widget
 //
 //  The desk, notebook, arms and pencil, drawn in code in front of her.
 //  The shapes come from the study scene in prototype/index.html, so the numbers

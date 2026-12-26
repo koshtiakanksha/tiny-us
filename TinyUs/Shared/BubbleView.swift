@@ -1,6 +1,6 @@
 //
 //  BubbleView.swift
-//  TinyUs Watch App
+//  Shared by the watch app and the watch face widget
 //
 //  A soft round bubble with the character inside.
 //

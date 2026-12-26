@@ -28,3 +28,11 @@ Our best guess at why: when the iPhone is near, the watch sends its traffic thro
 This only happens while the app was started from Xcode. With Xcode attached, the watch never dims the screen or makes the app inactive, so she has no sign that the wrist is down. We saw this in a log from the real watch on 25 December 2026.
 
 **To test it properly:** press Stop in Xcode, then open TinyUs from the watch itself. Lower the wrist and she hides. Raise it and she comes back.
+
+## The watch face shows a blank circle instead of her
+
+The watch refuses a widget if any one picture in it is too big: about 112 pixels a side on a 42mm watch, and less on smaller ones. The log says `imageTooLarge`. The limit is per picture, so `TiledPicture` in `TinyUs/Shared/FaceView.swift` cuts her into small tiles. Keep every tile at 90 pixels or less.
+
+## She is grey on the watch face
+
+X-Large turns widgets grey for every colour except one. Edit the face, go to Color, and choose **Multicolor**.
