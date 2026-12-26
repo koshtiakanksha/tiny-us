@@ -55,7 +55,9 @@ Done when: you can start it, forget about it, and get one soft tap at the end.
 ## Stage 4: sleep
 - Bedtime stories, on a very dark screen
 - Save a late-night thought quickly, so it is there in the morning
-- Thoughts stay private to you
+- Thoughts stay private to you: on this watch only, never on the watch face or in a notification
+- A thought comes back when the app is opened after 5 in the morning, at least 3 hours later. "Got it" deletes it
+- Stories are read aloud with the watch's own voice. A few are stored in the app. Stories about your day wait for stage 5
 
 Done when: you can save a thought in the dark without waking up properly, and a story ends quietly.
 

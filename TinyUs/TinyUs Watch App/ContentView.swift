@@ -4,7 +4,7 @@
 //
 //  The whole app: her, and one small word. Tap for a mood. Turn the crown, or
 //  swipe up and down, for an activity. "Breathing" and
-//  "studying" have a button to do it together.
+//  "studying" have a button to do it together, and "resting" one for the night.
 //
 
 import SwiftUI
@@ -26,6 +26,10 @@ struct ContentView: View {
     @State private var grounding: Grounding?
     @State private var wristWentDown: Date?
     @State private var study = StudyTimer.shared
+    @State private var isSleeping = false
+    @State private var thoughts = NightThoughts()
+    /// A thought from the night that she is showing now.
+    @State private var remembered: NightThought?
 
     private enum Question {
         case which
@@ -66,6 +70,17 @@ struct ContentView: View {
                 ) {
                     withAnimation(.easeInOut(duration: 0.5)) { grounding = nil }
                 }
+            } else if isSleeping {
+                SleepView(page: player.stillPage, thoughts: thoughts, isAwake: isAwake) {
+                    withAnimation(.easeInOut(duration: 0.5)) { isSleeping = false }
+                }
+            } else if let remembered, isAwake {
+                MorningView(thought: remembered) {
+                    withAnimation(.easeInOut(duration: 0.5)) {
+                        thoughts.letGo(of: remembered)
+                        self.remembered = morningThought
+                    }
+                }
             } else if let question, isAwake {
                 choices(for: question)
             } else {
@@ -80,12 +95,16 @@ struct ContentView: View {
             if !isAwake { question = nil }
             // 5-4-3-2-1 waits where you were, but not for ever.
             if isAwake {
-                if let wristWentDown, Date.now.timeIntervalSince(wristWentDown) > 180 { grounding = nil }
+                let away = wristWentDown.map { Date.now.timeIntervalSince($0) } ?? 0
+                if away > 180 { grounding = nil }
+                // It stays dark all through the night.
+                if away > 3 * 3600 || morningThought != nil { isSleeping = false }
+                remembered = morningThought
                 wristWentDown = nil
             } else if wristWentDown == nil {
                 wristWentDown = .now
             }
-            if isAwake, breathing.phase == .idle, grounding == nil { player.playActivity() } else { player.stop() }
+            if isAwake, breathing.phase == .idle, grounding == nil, !isSleeping { player.playActivity() } else { player.stop() }
         }
         .onChange(of: scenePhase) {
             switch scenePhase {
@@ -156,9 +175,13 @@ struct ContentView: View {
 
     @ViewBuilder private var word: some View {
         if player.activity == .breathing, !showsHint {
-            togetherButton("breathe", asks: .which)
+            togetherButton("breathe") { ask(.which) }
         } else if player.activity == .studying, !showsHint {
-            togetherButton("study", asks: .studyLength)
+            togetherButton("study") { ask(.studyLength) }
+        } else if player.activity == .resting, !showsHint {
+            togetherButton("sleep") {
+                withAnimation(.easeInOut(duration: 0.8)) { isSleeping = true }
+            }
         } else {
             Text(showsHint ? "Turn the crown" : player.activity.rawValue)
                 .font(.system(size: 13, weight: .medium, design: .rounded))
@@ -204,6 +227,14 @@ struct ContentView: View {
         }
     }
 
+    private var morningThought: NightThought? {
+        #if DEBUG
+        // The button tests can't wait until morning.
+        if UserDefaults.standard.bool(forKey: "testMorning") { return thoughts.ready(at: .now + 86_400) }
+        #endif
+        return thoughts.ready()
+    }
+
     /// 60 seconds, except in the button tests, which can't wait that long.
     private static var minute: TimeInterval {
         #if DEBUG
@@ -217,11 +248,11 @@ struct ContentView: View {
         withAnimation(.easeInOut(duration: 0.3)) { question = next }
     }
 
-    /// For the activities you can do together. Opens the first question.
-    private func togetherButton(_ title: String, asks first: Question) -> some View {
+    /// For the activities you can do together.
+    private func togetherButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button {
             player.stop()
-            ask(first)
+            action()
         } label: {
             Text(title)
                 .font(.system(size: 17, weight: .medium, design: .rounded))
@@ -233,7 +264,7 @@ struct ContentView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(title.capitalized) with her")
+        .accessibilityLabel(title == "sleep" ? "Sleep" : "\(title.capitalized) with her")
     }
 
     /// A swipe moves the crown's own value, so the two always agree.

@@ -177,6 +177,54 @@ final class TapTests: XCTestCase {
         XCTAssertTrue(her.waitForExistence(timeout: 14))
     }
 
+    func testAThoughtIsSavedAtNightAndComesBackInTheMorning() {
+        let app = XCUIApplication()
+        let night = ["-activity", "resting", "-hasSeenCrownHint", "YES"]
+        func reopen(_ arguments: [String]) {
+            app.terminate()
+            app.launchArguments = arguments
+            app.launch()
+        }
+
+        // Let go of anything an earlier, broken run left behind.
+        reopen(night + ["-testMorning", "YES"])
+        while app.buttons["Got it"].waitForExistence(timeout: 3) { app.buttons["Got it"].tap() }
+
+        reopen(night)
+        app.buttons["Sleep"].tap()
+        let save = app.buttons["Save a thought"]
+        for thought in ["Call the dentist", "Water the plants"] {
+            XCTAssertTrue(save.waitForExistence(timeout: 6))
+            if thought == "Water the plants" {
+                // In the dark, the first touch only wakes the screen.
+                Thread.sleep(forTimeInterval: 12)
+                save.tap()
+                XCTAssertFalse(app.buttons["Done"].waitForExistence(timeout: 2))
+            }
+            save.tap()
+            XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
+            app.typeText(thought)
+            app.buttons["Done"].tap()
+            XCTAssertTrue(app.staticTexts["Got it. It's safe\ntill morning."].waitForExistence(timeout: 4))
+        }
+
+        // Still night: she keeps quiet about them.
+        reopen(night)
+        XCTAssertTrue(app.buttons["Sleep"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Call the dentist"].exists)
+
+        reopen(night + ["-testMorning", "YES"])
+        for thought in ["Call the dentist", "Water the plants"] {
+            XCTAssertTrue(app.staticTexts[thought].waitForExistence(timeout: 10), thought)
+            app.buttons["Got it"].tap()
+        }
+        XCTAssertTrue(app.buttons["Sleep"].waitForExistence(timeout: 5))
+
+        // Gone for good.
+        reopen(night + ["-testMorning", "YES"])
+        XCTAssertTrue(app.buttons["Sleep"].waitForExistence(timeout: 10))
+    }
+
     func testChangingYourMindGoesBackOneStepAtATime() {
         let her = open(startingWith: "breathing")
         let app = XCUIApplication()
