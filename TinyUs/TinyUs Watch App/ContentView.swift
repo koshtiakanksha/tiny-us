@@ -27,6 +27,8 @@ struct ContentView: View {
         _showsHint = State(initialValue: !UserDefaults.standard.bool(forKey: Self.hintKey))
     }
 
+    /// Wrist up and looking at the app. When the wrist drops, the app becomes
+    /// inactive and the screen dims. Either sign is enough to hide her.
     private var isAwake: Bool { scenePhase == .active && !isDimmed }
 
     var body: some View {
@@ -34,7 +36,7 @@ struct ContentView: View {
             Color.night
                 .ignoresSafeArea()
             // Wrist down: nobody else should see her, or what she is doing.
-            if !isDimmed {
+            if isAwake {
                 bubble
                     .overlay(alignment: .bottom) { word }
                     .padding(4)
@@ -119,4 +121,5 @@ struct ContentView: View {
 #Preview("Wrist down") {
     ContentView()
         .environment(\.isLuminanceReduced, true)
+        .environment(\.scenePhase, .inactive)
 }

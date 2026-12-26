@@ -11,9 +11,10 @@ import Testing
 
 struct WristDownTests {
     /// How many different colours the screen contains.
-    private func colours(wristDown: Bool) throws -> Int {
+    private func colours(dimmed: Bool, phase: ScenePhase) throws -> Int {
         let screen = ContentView()
-            .environment(\.isLuminanceReduced, wristDown)
+            .environment(\.isLuminanceReduced, dimmed)
+            .environment(\.scenePhase, phase)
             .frame(width: 187, height: 223)
         let image = try #require(ImageRenderer(content: screen).cgImage)
         var pixels = [UInt32](repeating: 0, count: image.width * image.height)
@@ -27,7 +28,10 @@ struct WristDownTests {
     }
 
     @Test func nothingShowsWhenTheWristIsDown() throws {
-        #expect(try colours(wristDown: false) > 100, "she should be visible")
-        #expect(try colours(wristDown: true) == 1, "only the plain background")
+        #expect(try colours(dimmed: false, phase: .active) > 100, "she should be visible")
+        // Either sign that the wrist is down must be enough by itself.
+        #expect(try colours(dimmed: true, phase: .active) == 1)
+        #expect(try colours(dimmed: false, phase: .inactive) == 1)
+        #expect(try colours(dimmed: true, phase: .inactive) == 1)
     }
 }

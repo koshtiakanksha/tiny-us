@@ -22,3 +22,9 @@ Our best guess at why: when the iPhone is near, the watch sends its traffic thro
 6. On the watch, open the Developer Mode page again, scroll to the bottom and tap "Pair with" your Mac. The button can take a couple of minutes to appear.
 7. Check that the codes on the watch and the Mac match, and confirm.
 8. Turn the iPhone back on.
+
+## She stays on screen when the wrist goes down
+
+This only happens while the app was started from Xcode. With Xcode attached, the watch never dims the screen or makes the app inactive, so she has no sign that the wrist is down. We saw this in a log from the real watch on 25 December 2026.
+
+**To test it properly:** press Stop in Xcode, then open TinyUs from the watch itself. Lower the wrist and she hides. Raise it and she comes back.
