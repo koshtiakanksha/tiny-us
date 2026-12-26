@@ -36,3 +36,11 @@ The watch refuses a widget if any one picture in it is too big: about 112 pixels
 ## She is grey on the watch face
 
 X-Large turns widgets grey for every colour except one. Edit the face, go to Color, and choose **Multicolor**.
+
+## TinyUs disappears from the watch by itself
+
+It happened on 25 December 2026, about 5 minutes after an install. The likely cause: the watch app was set up to depend on the iPhone app, and the iPhone app was not on the phone. We didn't catch the watch in the act, so this is not proven.
+
+The fix we made: `WKRunsIndependentlyOfCompanionApp` is now YES (in Xcode: the watch target > General > Deployment Info > Supports Running Without iOS App Installation).
+
+When the app is removed, everything it saved on the watch goes too, including night thoughts. A normal update keeps them.
