@@ -17,10 +17,7 @@ p{opacity:.55;margin:18px 0 4px;font-size:15px}
 <div class="small"><img class="stk" alt=""><canvas data-who="her"></canvas><canvas data-who="him"></canvas></div>
 <script src="avatar.js"></script>
 <script>
-const LOOKS={
- her:{skin:1,hairColour:1,clothColour:0,hair:'wavy',top:'sweater',beard:'none',glasses:'none',lashes:'long',seed:0},
- him:{body:'male',skin:3,hairColour:0,clothColour:3,hair:'quiff',top:'hoodie',beard:'full',glasses:'round',lashes:'soft',seed:2.1},
-}
+const LOOKS={her:{...START.female,seed:0},him:{...START.male,skin:3,hairColour:0,beard:'full',glasses:'round',seed:2.1}}
 const still=new URLSearchParams(location.search).get('t'),cs=[...document.querySelectorAll('canvas')],st=[...document.querySelectorAll('.stk')]
 const size=()=>cs.forEach(c=>{const r=devicePixelRatio||1;c.width=c.clientWidth*r;c.height=c.clientHeight*r});size();addEventListener('resize',()=>{size();if(still!==null)tick(0)})
 const frames=[...Array(9)].map((_,i)=>{const m=new Image;m.src=`../assets/stickers/big-one/big-one-${i}.png`;return m.src})

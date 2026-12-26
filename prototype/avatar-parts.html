@@ -11,29 +11,36 @@ button[aria-pressed=true]{background:#463d42}button:focus-visible{outline:2px so
 .part{width:98px;padding:4px 4px 8px;font-size:13px}.part canvas{width:90px;height:90px;display:block}
 .colour{width:40px;height:40px;border-radius:50%;border:4px solid #1d191b}.colour[aria-pressed=true]{outline:2px solid #cfc0b8}
 #mix{padding:12px 22px;margin-top:14px}
+.tabs{display:flex;gap:8px;margin-bottom:24px}.tabs button{padding:11px 20px}#body{display:flex;justify-content:center;gap:8px;margin-bottom:6px}#body button{padding:10px 24px}
 @media(max-width:760px){main{grid-template-columns:1fr;padding:16px;gap:16px}.me{position:static}.me canvas{width:min(300px,80vw)}}
 </style>
-<main><div class="me"><canvas id="me" aria-label="Your avatar"></canvas><button id="mix">Surprise me</button></div><div id="choices"></div></main>
+<main><div class="me"><div id="body"></div><canvas id="me" aria-label="Your avatar"></canvas><button id="mix">Surprise me</button></div><div><div class="tabs" id="tabs"></div><div id="choices"></div></div></main>
 <script src="avatar.js"></script>
 <script>
 // Each keeps its own look, so switching back and forth loses nothing
-const looks={
- female:{body:'female',skin:1,hairColour:1,clothColour:0,hair:'wavy',top:'sweater',beard:'none',glasses:'none',lashes:'long'},
- male:{body:'male',skin:1,hairColour:1,clothColour:3,hair:'quiff',top:'hoodie',beard:'stubble',glasses:'none',lashes:'soft'},
-}
-let look=looks.female
-const still=new URLSearchParams(location.search).get('t'),me=document.getElementById('me'),choices=document.getElementById('choices'),dpr=devicePixelRatio||1
-const ORDER=['body','skin','hair','hairColour','lashes','glasses','beard','top','clothColour']
+const looks={female:START.female,male:START.male},q=new URLSearchParams(location.search)
+let look=looks[q.get('body')||'female'],tab=q.get('tab')||'Face'
+const TABS={Face:['skin','eyeColour','brows','lashes','lips','beard'],Hair:['hair','hairColour'],Extras:['hat','glasses','earrings'],Clothes:['top','clothColour']}
+const still=q.get('t'),$=id=>document.getElementById(id),dpr=devicePixelRatio||1
 const paint=(c,l,t)=>{const x=c.getContext('2d');x.setTransform(c.width/320,0,0,c.height/320,0,0);draw(x,l,t)}
-const big=t=>{const w=Math.round(me.clientWidth*dpr);if(me.width!==w)me.width=me.height=w;paint(me,look,t)}
-for(const key of ORDER){
- const s=document.createElement('section'),row=document.createElement('div'),h=document.createElement('h2');row.className='row';s.append(h,row);choices.append(s)
- const add=(value,name,cls,make)=>{const b=document.createElement('button');b.className=cls;b.dataset.key=key;b.dataset.value=value;b.setAttribute('aria-label',name);b.onclick=()=>{looks[look.body]=look;look=key==='body'?looks[value]:{...look,[key]:value};refresh()};make(b);row.append(b)}
- if(COLOURS[key]){h.textContent=COLOURS[key][0];COLOURS[key][1].forEach((c,i)=>add(i,`${h.textContent} ${i+1}`,'colour',b=>b.style.background=c))}
- else{h.textContent=PARTS[key][0];for(const [v,p] of Object.entries(PARTS[key][1]))add(v,p.name,'part',b=>{const c=document.createElement('canvas');c.width=c.height=90*dpr;b.append(c,p.name)})}
+const big=t=>{const w=Math.round($('me').clientWidth*dpr);if($('me').width!==w)$('me').width=$('me').height=w;paint($('me'),look,t)}
+const wear=(key,value)=>{const l={...look,[key]:value};if(key==='hair'&&HAT[l.hat].hidesHair)l.hat='none';return l}   // picking hair takes a scarf off
+function button(row,text,cls,on,click){const b=document.createElement('button');b.className=cls;b.setAttribute('aria-pressed',on);b.onclick=click;b.append(text);row.append(b);return b}
+function refresh(){
+ $('body').replaceChildren();$('tabs').replaceChildren();$('choices').replaceChildren()
+ for(const v in BODY)button($('body'),BODY[v].name,'',look.body===v,()=>{looks[look.body]=look;look=looks[v];refresh()}).dataset.pick='body '+v
+ for(const t in TABS)button($('tabs'),t,'',tab===t,()=>{tab=t;refresh()}).dataset.pick='tab '+t
+ for(const key of TABS[tab]){
+  const list=COLOURS[key]?COLOURS[key][1].map((_,i)=>i):options(look.body,key);if(list.length<2)continue
+  const s=document.createElement('section'),h=document.createElement('h2'),row=document.createElement('div');row.className='row';h.textContent=(COLOURS[key]||PARTS[key])[0];s.append(h,row);$('choices').append(s)
+  for(const v of list){const pick=()=>{look=wear(key,v);refresh();document.querySelector(`[data-pick="${key} ${v}"]`)?.focus()}
+   if(COLOURS[key]){const b=button(row,'','colour',look[key]===v,pick);b.style.background=COLOURS[key][1][v];b.setAttribute('aria-label',h.textContent+' '+(v+1));b.dataset.pick=key+' '+v}
+   else{const c=document.createElement('canvas');c.width=c.height=90*dpr;paint(c,wear(key,v),1.5);const b=button(row,c,'part',look[key]===v,pick);b.append(PARTS[key][1][v].name);b.dataset.pick=key+' '+v}}
+ }
+ if(still!==null)big(+still)
 }
-function refresh(){for(const b of choices.querySelectorAll('button')){const {key,value}=b.dataset;b.setAttribute('aria-pressed',String(look[key])===value);const c=b.querySelector('canvas');if(c)paint(c,key==='body'&&value!==look.body?looks[value]:{...look,[key]:value},1.5)}if(still!==null)big(+still)}
-document.getElementById('mix').onclick=()=>{const any=a=>a[Math.random()*a.length|0];look={...look};for(const k of ORDER.slice(1))look[k]=COLOURS[k]?Math.random()*COLOURS[k][1].length|0:any(Object.keys(PARTS[k][1]));if(look.body==='female')look.beard='none';refresh()}
+$('mix').onclick=()=>{const any=a=>a[Math.random()*a.length|0];look={...look};for(const k in COLOURS)look[k]=Math.random()*COLOURS[k][1].length|0
+ for(const k in PARTS)if(k!=='body')look[k]=any(options(look.body,k));if(Math.random()<.6)look.hat='none';refresh()}
 refresh();addEventListener('resize',()=>{if(still!==null)big(+still)})
 if(still===null)requestAnimationFrame(function go(ms){big(ms/1000);requestAnimationFrame(go)})
 </script></html>

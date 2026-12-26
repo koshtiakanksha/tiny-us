@@ -6,6 +6,7 @@ const LINE='#2a1917'
 const mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join('')
 const COLOURS={
  skin:['Skin',['#f0c9ae','#dba583','#c68b66','#a06a49','#82523a','#654131']],
+ eyeColour:['Eye colour',['#7a5140','#a87a45','#7d9468','#7496b0','#8f979c']],
  hairColour:['Hair colour',['#383134','#463633','#6b4a3b','#94674a','#c09c69','#8a5149','#9d9692','#7b7096']],
  clothColour:['Clothes colour',['#dcb672','#8f98b8','#c0918f','#8fa58b','#a898b8','#d8cbbb','#6d7d92','#574e52']],
 }
@@ -150,7 +151,30 @@ const HAIR={
   within(d,()=>{glow(156,62,40,hairLight,'44');for(let i=0;i<150;i++){const x=104+148*(i*.6180339%1),y=42+100*(i*.7548777%1);line(`M${x} ${y}l1.500-2`,i%3?hairDark:hairLight,1,i%3?.5:.35)}})
  }},
  bald:{name:'Bald',front({line,glow}){glow(158,72,24,'#ffffff','30');line('M142 74Q152 60 170 58','#ffffff',4,.16)}},
- headscarf:{name:'Headscarf',ear:0,shade:'M112 176C108 110 136 72 182 68C226 70 246 112 246 172',back({blob,line,fill,scarfDark}){
+ crop:{name:'Short curls',shade:HIGH,front(k){const {line,fill,within,hair,hairDark}=k
+  const d=tight(k);line(d,hairDark,3);fill(d,hair);within(d,()=>{for(let i=0;i<8;i++)line(`M${110+i*1.6} ${140-i*4}q${2+i*.3}-14 ${7+i}-26M${247-i*1.2} ${130-i*4}q-1-14 -6-26`,hairDark,1.1,.5)})
+  ;[[116,82,13],[122,62,14],[140,46,15],[163,36,15],[187,32,15],[210,38,15],[230,52,14],[241,72,13],[130,84,14],[146,68,15],[168,58,15],[192,56,15],[214,64,15],[230,82,13],[152,84,11],[174,76,12],[198,76,12]].forEach(([x,y,r],i)=>curl(k,x,y,r,i*2.1))
+ }},
+}
+
+// ---------- hats. One that hides the hair is drawn instead of it, the others sit on top ----------
+const HATLINE='M-20 330V236Q44 124 100 106Q176 66 254 92Q306 104 326 226V330Z'   // hair is only drawn below this line
+const HAT={
+ none:{name:'None'},
+ beanie:{name:'Beanie',front({blob,line,fill,within,glow,scarf,scarfDark,scarfLight}){
+  const d=blob([[102,112],[100,74],[122,36],[164,16],[208,18],[242,44],[256,84],[252,96],[230,86],[184,78],[134,90],[102,112]]);line(d,LINE,4.4);fill(d,scarf)
+  within(d,()=>{glow(146,48,46,scarfLight,'aa');glow(240,70,36,scarfDark,'66');line('M126 100Q120 56 150 24M152 90Q148 48 172 18M180 84Q182 46 190 18M208 84Q216 50 208 20M234 90Q240 60 226 32',scarfDark,1.8,.5)})
+  const b=blob([[94,122],[93,102],[126,78],[180,64],[230,72],[260,92],[262,110],[232,94],[184,87],[134,99],[94,122]]);line(b,LINE,4);fill(b,scarfLight)
+  within(b,()=>{for(let i=0;i<15;i++){const u=i/14,x=98+u*160,y=112-Math.sin(u*2.5)*40+u*8;line(`M${x} ${y-16}L${x+(u-.5)*-3} ${y+14}`,scarfDark,1.7,.6)}})
+ }},
+ cap:{name:'Cap',front({blob,line,fill,within,glow,scarf,scarfDark,scarfLight}){
+  const d=blob([[101,112],[99,78],[120,42],[160,24],[204,24],[240,48],[255,84],[252,93],[230,84],[188,80],[144,88],[101,112]]);line(d,LINE,4.4);fill(d,scarf)
+  within(d,()=>{glow(146,54,44,scarfLight,'aa');line('M182 24Q170 50 172 84M182 24Q130 44 116 100M182 24Q230 40 242 92',scarfDark,1.8,.65)})
+  const n=blob([[182,20],[176,24],[182,28],[189,24],[182,20]]);line(n,LINE,2.4);fill(n,scarfLight)
+  const b=blob([[98,114],[108,88],[142,70],[186,63],[230,70],[258,96],[232,92],[190,92],[146,100],[98,114]]);line(b,LINE,4);fill(b,scarfDark)
+  within(b,()=>{glow(170,74,50,scarfLight,'66');line('M106 104Q134 80 186 73Q228 74 250 90',scarfLight,1.4,.5)})
+ }},
+ headscarf:{name:'Headscarf',hidesHair:true,ear:0,shade:'M112 176C108 110 136 72 182 68C226 70 246 112 246 172',back({blob,line,fill,scarfDark}){
   const d=blob([[180,28],[122,42],[92,92],[88,150],[96,206],[112,250],[250,250],[266,200],[270,146],[254,82],[222,40],[180,28]]);line(d,LINE,4);fill(d,scarfDark)
  },over({blob,line,fill,within,glow,scarf,scarfDark,scarfLight}){
   const d=blob([[104,196],[96,232],[108,262],[140,284],[182,292],[224,282],[256,256],[262,226],[250,190],[180,206],[104,196]]);line(d,LINE,4);fill(d,scarf)
@@ -163,7 +187,7 @@ const HAIR={
    line(hole,scarfDark,9,.5);line('M150 40C112 70 100 120 104 180M182 32C132 52 110 100 112 160M206 36C246 66 262 116 256 184M104 196C130 224 170 230 214 224',scarfDark,2,.7);line(hole,scarfLight,2,.5)},'evenodd')
   line(hole,LINE,2)
  }},
- turban:{name:'Turban',shade:HIGH,front({blob,line,fill,within,glow,scarf,scarfDark,scarfLight}){
+ turban:{name:'Turban',hidesHair:true,shade:HIGH,front({blob,line,fill,within,glow,scarf,scarfDark,scarfLight}){
   const d=blob([[108,136],[94,104],[98,64],[126,30],[170,12],[212,14],[248,38],[264,78],[258,114],[249,128],[236,98],[212,82],[190,76],[160,82],[134,98],[108,136]]);line(d,LINE,4.4);fill(d,scarf)
   within(d,()=>{glow(140,54,46,scarfLight,'aa');glow(230,54,36,scarfLight,'77')
    line('M108 136C134 98 160 82 190 76C212 82 236 98 249 128',scarfDark,9,.45)
@@ -226,17 +250,35 @@ const GLASSES={
   line('M169 150Q178 143 188 145M111 155L105 153M242 137L248 136',LINE,4.4);line('M120 146l10-5M196 131l9-4','#fff',2.6,.22)
  }},
 }
-// ---------- female or male. This only changes the shape of the face and body: every part fits both ----------
+// ---------- earrings. Each is drawn once per ear ----------
+const GOLD='#d3ae68'
+const EARRINGS={
+ none:{name:'None'},
+ stud:{name:'Studs',on({fill,line},x,y){const d=new Path2D();d.arc(x,y,3.4,0,7);line(d,LINE,1.8);fill(d,GOLD);const h=new Path2D();h.arc(x-1,y-1,1,0,7);fill(h,'#fff6df')}},
+ hoop:{name:'Hoops',on({line},x,y){const d=new Path2D();d.ellipse(x,y+9,7.5,9.5,0,0,7);line(d,LINE,4.6);line(d,GOLD,2.4)}},
+}
+const LIPS={natural:{name:'Natural'},rose:{name:'Rose',colour:'#c26a70'},berry:{name:'Berry',colour:'#8f3f52'}}
+const BROWS={thin:{name:'Thin',wide:0},natural:{name:'Natural',wide:1.4},thick:{name:'Thick',wide:3.4}}
+
+// ---------- female or male: the shape of the face and body, and which parts each one can pick ----------
 const BODY={
- female:{name:'Female',wide:1,jaw:1,brow:1,blush:'78',
+ female:{name:'Female',wide:1,jaw:1,blush:'78',
+  parts:{hair:['wavy','straight','bangs','bob','bun','ponytail','curly','short'],hat:['none','beanie','cap','headscarf'],earrings:['none','stud','hoop'],lips:['natural','rose','berry'],lashes:['soft','long'],beard:['none']},
   face:'M115 118C110 150 112 172 124 188C140 206 162 213 184 213C210 212 232 201 241 186C248 172 247 146 242 122C240 68 218 41 179 41C139 41 115 70 115 118Z'},
- male:{name:'Male',wide:1.1,jaw:1.055,brow:2.8,blush:'48',
+ male:{name:'Male',wide:1.1,jaw:1.055,blush:'48',
+  parts:{hair:['short','quiff','crop','buzz','curly','wavy','bald'],hat:['none','beanie','cap','turban'],earrings:['none','stud'],lips:['natural'],lashes:['soft'],beard:['none','stubble','moustache','full']},
   face:'M114 118C109 150 109 174 118 193C132 211 160 217 184 217C212 216 238 206 247 190C252 174 249 146 243 120C241 68 218 41 179 41C139 41 114 70 114 118Z'},
 }
-const PARTS={body:['Female or male',BODY],hair:['Hair',HAIR],top:['Clothes',TOP],beard:['Beard',BEARD],glasses:['Glasses',GLASSES],lashes:['Lashes',{soft:{name:'Soft'},long:{name:'Long'}}]}
+const PARTS={body:['Female or male',BODY],hair:['Hair',HAIR],hat:['Headwear',HAT],brows:['Eyebrows',BROWS],lashes:['Lashes',{soft:{name:'Soft'},long:{name:'Long'}}],lips:['Lips',LIPS],beard:['Facial hair',BEARD],glasses:['Glasses',GLASSES],earrings:['Earrings',EARRINGS],top:['Clothes',TOP]}
+// The choices this body can pick from
+const options=(body,key)=>BODY[body].parts[key]||Object.keys(PARTS[key][1])
+const START={
+ female:{body:'female',skin:1,hair:'wavy',hairColour:1,eyeColour:0,brows:'natural',lashes:'long',lips:'natural',beard:'none',hat:'none',glasses:'none',earrings:'none',top:'sweater',clothColour:0},
+ male:{body:'male',skin:1,hair:'quiff',hairColour:1,eyeColour:0,brows:'thick',lashes:'soft',lips:'natural',beard:'stubble',hat:'none',glasses:'none',earrings:'none',top:'hoodie',clothColour:3},
+}
 
 function draw(c,look,time){
- const a={...look,lashes:look.lashes==='long'},style=HAIR[a.hair],body=BODY[a.body||'female']
+ const a={...START[look.body||'female'],...look,lashes:look.lashes==='long'},body=BODY[a.body],hat=HAT[a.hat],style=hat.hidesHair?hat:HAIR[a.hair],iris=COLOURS.eyeColour[1][a.eyeColour]
  const [skin,skinDark,blush]=skinTones(COLOURS.skin[1][a.skin]),[hair,hairDark,hairLight]=hairTones(COLOURS.hairColour[1][a.hairColour]),[cloth,clothDark,clothLight]=clothTones(COLOURS.clothColour[1][a.clothColour])
  // A scarf or turban is a lighter shade of the clothes, so the two don't melt together
  const [scarf,scarfDark,scarfLight]=clothTones(mix(COLOURS.clothColour[1][a.clothColour],'#efe2d2',.3))
@@ -273,7 +315,8 @@ function draw(c,look,time){
  const k={c,P,fill,line,glow,within,smooth,lock,blob,mass,warp,late,sway,skin,skinDark,hair,hairDark,hairLight,cloth,clothDark,clothLight,scarf,scarfDark,scarfLight}
  c.clearRect(0,0,320,320);c.save()
  const headMove=()=>{c.translate(183,214);c.rotate(sway*.022);c.translate(-183,-214+slow*1.1)}
- const withHead=f=>{if(!f)return;c.save();headMove();f(k);c.restore()}
+ const under=()=>{if(hat.front&&!hat.hidesHair)c.clip(P(HATLINE))}
+ const withHead=f=>{if(!f)return;c.save();headMove();under();f(k);c.restore()}
  withHead(style.back)
 
  // body
@@ -313,7 +356,7 @@ function draw(c,look,time){
   c.save();c.translate(0,by);c.scale(1,1-close*.9);c.translate(0,-by)
   const d=P(shape);fill(d,'#f6efeb')
   within(d,()=>{
-   const o=new Path2D();o.ellipse(ix,iy,17.5,19,0,0,7);const g=c.createLinearGradient(0,iy-17,0,iy+17);g.addColorStop(0,'#1d100e');g.addColorStop(.5,'#3f2620');g.addColorStop(1,'#96674c');fill(o,g);line(o,'#1d100e',2)
+   const o=new Path2D();o.ellipse(ix,iy,17.5,19,0,0,7);const g=c.createLinearGradient(0,iy-17,0,iy+17);g.addColorStop(0,'#1d100e');g.addColorStop(.42,mix(iris,'#1d100e',.62));g.addColorStop(1,mix(iris,'#ffd9a8',.16));fill(o,g);line(o,'#1d100e',2)
    const p=new Path2D();p.ellipse(ix+1,iy-1,8,9,0,0,7);fill(p,'#170c0b')
    line(lid,'#2a1917',9,.28)
   })
@@ -326,11 +369,14 @@ function draw(c,look,time){
  eye('M197 156C194 146 196 134 206 127C217 121 229 125 234 134C237 143 234 150 229 153C219 153 208 154 197 156Z','M196 152C194 142 197 133 206 126C217 120 230 124 235 135',['M229 125C234 127 237 124 240 118C241 124 241 134 237 143L232 136Z','M236 131l7-3M231 124l3-7M231 153l5 1'],210,143,204,139,154,['M197 150Q218 156 236 142','M233 145l6 3M228 148l4 4'])
  line('M126 138C134 131 148 131 159 139M195 133C199 121 212 116 226 119',skinDark,1.6,.85)
  const by=-close*-1.5+slow*.3
- c.save();c.translate(0,by);const br=P('M121 124C126 113 144 109 157 117C158 119 157 121 155 121C143 118 132 119 121 124ZM189 113C188 106 200 97 212 97C221 97 228 101 232 106C218 103 203 104 191 114Z');const brow=mix(hair,LINE,.85);fill(br,brow);line(br,brow,body.brow);c.restore()
+ c.save();c.translate(0,by);const br=P('M121 124C126 113 144 109 157 117C158 119 157 121 155 121C143 118 132 119 121 124ZM189 113C188 106 200 97 212 97C221 97 228 101 232 106C218 103 203 104 191 114Z');const brow=mix(hair,LINE,.85);fill(br,brow);line(br,brow,BROWS[a.brows].wide);c.restore()
  line('M184 166Q188 169 191 165',skinDark,2.4)
  // mouth
- fill('M176 185Q189 190 200 181Q194 191 187 191Q180 191 176 185Z',blush+'99');line('M174 183Q188 189 201 179',LINE,2.4);if(a.beard!=='full')line('M173.500 183h.1M201.500 178.500h.1',LINE,4)
+ const lip=LIPS[a.lips].colour;if(lip){fill('M173 183Q181 177.500 187 181Q193 176 202 178.500Q196 191 187.500 192Q178 191 173 183Z',lip);line('M181 188Q188 190 194 186','#fff',1.6,.25)}
+ else fill('M176 185Q189 190 200 181Q194 191 187 191Q180 191 176 185Z',blush+'99');line('M174 183Q188 189 201 179',LINE,2.4);if(a.beard!=='full')line('M173.500 183h.1M201.500 178.500h.1',LINE,4)
+ if(ear)for(const [x,y] of [[107,187],[251,175]])EARRINGS[a.earrings].on?.(k,x,y)
  GLASSES[a.glasses].on?.(k)
- style.front?.(k)
+ c.save();under();style.front?.(k);c.restore()
+ if(!hat.hidesHair)hat.front?.(k)
  c.restore();c.restore()
 }
