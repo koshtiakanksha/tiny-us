@@ -17,10 +17,10 @@ private final class PretendSession: KeepsAwake {
 private final class Taps { var all: [WKHapticType] = [] }
 
 struct BreathingTests {
-    private func quick(side: Double = 0.2) -> BoxBreath {
-        var breath = BoxBreath(minutes: 1)
-        breath.sideTime = side
-        breath.readyTime = side
+    /// Runs so fast that one 4 second step takes "side" seconds.
+    private func quick(_ pattern: Breath.Pattern = .box, side: Double = 0.2) -> Breath {
+        var breath = Breath(pattern, minutes: 1)
+        breath.pace = side / 4
         return breath
     }
 
@@ -33,36 +33,47 @@ struct BreathingTests {
         if case .finished = breathing.phase { true } else { false }
     }
 
-    @Test(arguments: [(1, 64.0), (3, 176.0), (5, 304.0)])
-    func everyLengthIsWholeRounds(minutes: Int, seconds: Double) {
-        let breath = BoxBreath(minutes: minutes)
+    @Test(arguments: [
+        (Breath.Pattern.box, 1, 64.0), (.box, 3, 176), (.box, 5, 304),
+        (.longOut, 1, 60), (.longOut, 3, 180), (.longOut, 5, 300),
+    ])
+    func everyLengthIsWholeRounds(pattern: Breath.Pattern, minutes: Int, seconds: Double) {
+        let breath = Breath(pattern, minutes: minutes)
         #expect(breath.length - breath.readyTime == seconds)
-        #expect(abs(seconds - Double(minutes) * 60) <= 8)
     }
 
-    @Test func fourSecondsForEachSideInOrder() {
-        let breath = BoxBreath(minutes: 1)
+    @Test func boxIsFourSecondsForEachSideInOrder() {
+        let breath = Breath(.box, minutes: 1)
         #expect(breath.moment(at: 3.9) == nil, "still getting ready")
-        for (second, side) in [(5.0, BoxBreath.Side.breatheIn), (9, .holdFull), (13, .breatheOut), (17, .holdEmpty), (21, .breatheIn)] {
+        for (second, side) in [(5.0, Breath.Side.breatheIn), (9, .holdFull), (13, .breatheOut), (17, .holdEmpty), (21, .breatheIn)] {
             #expect(breath.moment(at: second)?.side == side)
         }
         #expect(breath.moment(at: breath.length) == nil)
     }
 
+    @Test func longBreathOutIsInFourOutEight() {
+        let breath = Breath(.longOut, minutes: 1)
+        for (second, side) in [(4.0, Breath.Side.breatheIn), (7.9, .breatheIn), (8, .breatheOut), (15.9, .breatheOut), (16, .breatheIn)] {
+            #expect(breath.moment(at: second)?.side == side)
+        }
+        #expect((0..<4).map { breath.start(ofSide: $0) } == [4, 8, 16, 20])
+    }
+
     /// Looks at every 60th of a second, like the screen does.
-    @Test func sheAndTheLineNeverJump() throws {
-        let breath = BoxBreath(minutes: 1)
+    @Test(arguments: Breath.Pattern.allCases)
+    func sheAndTheLineNeverJump(pattern: Breath.Pattern) throws {
+        let breath = Breath(pattern, minutes: 1)
         for size in [CGSize(width: 162, height: 197), CGSize(width: 187, height: 223), CGSize(width: 211, height: 257)] {
             let box = EdgePath(size: size, inset: 5)
             var before: (line: Double, her: Double)?
             var steps: [Double] = []
-            for frame in 0..<Int(64 * 60) {
+            for frame in 0..<Int((breath.length - 4) * 60) {
                 let moment = try #require(breath.moment(at: 4 + Double(frame) / 60))
                 let now = (line: box.head(at: moment), her: moment.fullness)
                 if let before {
                     var step = now.line - before.line
                     if step < -0.5 { step += 1 }  // Past the start again.
-                    steps.append(step * 960)      // 1 is the average speed.
+                    steps.append(step * pattern.roundTime * 60)  // 1 is the average speed.
                     #expect(abs(now.her - before.her) < 0.01)
                 }
                 before = now
@@ -80,6 +91,15 @@ struct BreathingTests {
         let round: [WKHapticType] = [.directionUp, .click, .directionDown, .click]
         #expect(taps.all == round + round + round + round + [.stop])
         #expect(session.begins == 1 && session.ends >= 1)
+    }
+
+    @Test func longBreathOutHasNoHoldTaps() async throws {
+        let taps = Taps()
+        let breathing = Breathing(keepAwake: PretendSession()) { taps.all.append($0) }
+        breathing.start(quick(.longOut))
+        try await wait { isFinished(breathing) }
+        let round: [WKHapticType] = [.directionUp, .directionDown]
+        #expect(taps.all == round + round + round + round + round + [.stop])
     }
 
     /// Many tries, because it once went wrong only when the stop came at the
@@ -123,7 +143,7 @@ struct BreathingTests {
 
     @Test func wristDownHidesHerAndTheWords() throws {
         let breathing = Breathing(keepAwake: PretendSession()) { _ in }
-        breathing.start(BoxBreath(minutes: 1))
+        breathing.start(Breath(.box, minutes: 1))
         defer { breathing.stop() }
         func middleColours(isAwake: Bool) throws -> Int {
             let screen = BreathingView(breathing: breathing, page: .sticker("Stickers/rest-8"), isAwake: isAwake)

@@ -10,8 +10,8 @@ It is meant to be calm and kind: no sound by default, no streaks, no points, no 
 
 I'm building this one small step at a time, and learning Swift along the way.
 
-- **Now:** it runs on a real Apple Watch. The character lives in her bubble. Turn the crown or swipe to pick what she is doing, or tap her for one of 8 moods. She hides when the wrist is down. A watch face widget shows what she is doing, and tapping it opens the app. Box breathing: she breathes with you while a soft line travels around the screen, with a wrist tap at each change. Some activities use stand-in drawings. The iPhone app is nearly empty
-- **Next:** two more calm helpers, a long breath out and 5-4-3-2-1
+- **Now:** it runs on a real Apple Watch. The character lives in her bubble. Turn the crown or swipe to pick what she is doing, or tap her for one of 8 moods. She hides when the wrist is down. A watch face widget shows what she is doing, and tapping it opens the app. Two ways to breathe, a box breath and a long breath out: she breathes with you while a soft line travels around the screen, with a wrist tap at each change. Some activities use stand-in drawings. The iPhone app is nearly empty
+- **Next:** one more calm helper, 5-4-3-2-1
 - **Later:** a study timer, sleep, talking to her, an avatar maker, and sharing with a partner
 
 The full plan is in [docs/PLAN.md](docs/PLAN.md).

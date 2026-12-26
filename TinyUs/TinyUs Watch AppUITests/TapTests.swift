@@ -86,32 +86,41 @@ final class TapTests: XCTestCase {
         XCTAssertFalse(hint.exists)
     }
 
-    func testBreathingStartsWithOneTapAndStopsWithOneTap() {
+    func testBothWaysToBreatheStartAndStopEasily() {
         let her = open(startingWith: "breathing")
         let app = XCUIApplication()
-        let breathe = app.buttons["Breathe with her"]
-        breathe.tap()
 
-        // Every choice must be big enough to hit easily.
-        for choice in ["1 minute", "3 minutes", "5 minutes"] {
-            let button = app.buttons[choice]
-            XCTAssertTrue(button.waitForExistence(timeout: 3))
+        /// Every choice must be big enough to hit easily.
+        func big(_ name: String) -> XCUIElement {
+            let button = app.buttons[name]
+            XCTAssertTrue(button.waitForExistence(timeout: 3), name)
             XCTAssertGreaterThanOrEqual(button.frame.height, 40)
             XCTAssertGreaterThan(button.frame.width, 130)
+            return button
         }
 
-        // Changing your mind is fine.
+        for (way, second) in [("Box breath", "hold"), ("Long breath out", "breathe out")] {
+            app.buttons["Breathe with her"].tap()
+            big(way).tap()
+            _ = (big("3 minutes"), big("5 minutes"))
+            big("1 minute").tap()
+            XCTAssertTrue(app.buttons["breathe in"].waitForExistence(timeout: 8))
+            XCTAssertTrue(app.buttons[second].waitForExistence(timeout: 6))
+            app.buttons[second].tap()
+            XCTAssertTrue(her.waitForExistence(timeout: 3))
+            XCTAssertEqual(value(her), "breathing")
+        }
+    }
+
+    func testChangingYourMindGoesBackOneStepAtATime() {
+        let her = open(startingWith: "breathing")
+        let app = XCUIApplication()
+        app.buttons["Breathe with her"].tap()
+        app.buttons["Long breath out"].tap()
+        XCTAssertTrue(app.buttons["1 minute"].waitForExistence(timeout: 3))
+        app.buttons["Back"].tap()
+        XCTAssertTrue(app.buttons["Box breath"].waitForExistence(timeout: 3))
         app.buttons["Back"].tap()
         XCTAssertTrue(her.waitForExistence(timeout: 3))
-
-        breathe.tap()
-        XCTAssertTrue(app.buttons["1 minute"].waitForExistence(timeout: 3))
-        app.buttons["1 minute"].tap()
-        let line = app.buttons["breathe in"]
-        XCTAssertTrue(line.waitForExistence(timeout: 8))
-        XCTAssertTrue(app.buttons["hold"].waitForExistence(timeout: 6))
-        app.buttons["hold"].tap()
-        XCTAssertTrue(her.waitForExistence(timeout: 3))
-        XCTAssertEqual(value(her), "breathing")
     }
 }

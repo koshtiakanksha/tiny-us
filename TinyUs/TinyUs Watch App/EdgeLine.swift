@@ -4,13 +4,14 @@
 //
 //  The soft line that travels around the edge of the screen: up the left side,
 //  across the top, down the right side and back along the bottom.
+//  In the long breath out, everything after the left side is the breath out.
 //
 
 import SwiftUI
 
 struct EdgeLine: View {
     /// Nil shows only the faint path.
-    let moment: BoxBreath.Moment?
+    let moment: Breath.Moment?
     var isDimmed = false
     /// With Reduce Motion the line does not travel. One side glows at a time.
     var isStill = false
@@ -27,7 +28,7 @@ struct EdgeLine: View {
             let strength = isDimmed ? 0.35 : 0.9
 
             if isStill {
-                let ends = box.ends(of: moment.side)
+                let ends = box.ends(of: moment)
                 // Fades in and out, and is never fully gone.
                 let glow = 0.3 + 0.7 * sin(moment.progress * .pi)
                 context.stroke(
@@ -109,22 +110,25 @@ struct EdgePath {
     }
 
     /// Where a side begins and ends, as a share of one lap.
-    func ends(of side: BoxBreath.Side) -> (from: Double, to: Double) {
-        switch side {
-        case .breatheIn: (0, upright)
-        case .holdFull: (upright, upright + across)
-        case .breatheOut: (upright + across, 2 * upright + across)
-        case .holdEmpty: (2 * upright + across, 1)
+    func ends(of moment: Breath.Moment) -> (from: Double, to: Double) {
+        switch (moment.pattern, moment.side) {
+        case (_, .breatheIn): (0, upright)
+        case (.longOut, _): (upright, 1)
+        case (.box, .holdFull): (upright, upright + across)
+        case (.box, .breatheOut): (upright + across, 2 * upright + across)
+        case (.box, .holdEmpty): (2 * upright + across, 1)
         }
     }
 
-    /// The sides are not equally long but take equally long. So the line changes
-    /// speed gently within a side, and passes every corner at the same speed.
-    func head(at moment: BoxBreath.Moment) -> Double {
-        let (from, to) = ends(of: moment.side)
-        let t = moment.progress, cornerSpeed = 0.25
+    /// The sides take a different time than their length suggests. So the line
+    /// changes speed gently within a side, and always passes from one side to
+    /// the next at the same speed: the average for the whole lap.
+    func head(at moment: Breath.Moment) -> Double {
+        let (from, to) = ends(of: moment)
+        let seconds = moment.pattern.steps.first { $0.side == moment.side }?.seconds ?? 0
+        let t = moment.progress, average = seconds / moment.pattern.roundTime
         return from + (to - from) * (3 * t * t - 2 * t * t * t)
-            + cornerSpeed * (2 * t * t * t - 3 * t * t + t)
+            + average * (2 * t * t * t - 3 * t * t + t)
     }
 
     func point(at share: Double) -> CGPoint {

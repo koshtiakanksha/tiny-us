@@ -85,7 +85,7 @@ struct BreathingView: View {
         }
     }
 
-    private func moment(at date: Date) -> BoxBreath.Moment? {
+    private func moment(at date: Date) -> Breath.Moment? {
         guard case .running(let breath, let began) = breathing.phase else { return nil }
         return breath.moment(at: date.timeIntervalSince(began))
     }
@@ -97,8 +97,9 @@ struct BreathingView: View {
             return smallest + (1 - smallest) * moment.fullness
         }
         // Getting ready: she lets her breath out first.
-        guard seconds < breath.readyTime else { return smallest }
-        let settling = BoxBreath.Moment(side: .breatheOut, progress: max(seconds, 0) / breath.readyTime)
+        let ready = breath.readyTime * breath.pace
+        guard seconds < ready else { return smallest }
+        let settling = Breath.Moment(pattern: breath.pattern, side: .breatheOut, progress: max(seconds, 0) / ready)
         return smallest + (1 - smallest) * settling.fullness
     }
 

@@ -12,13 +12,13 @@ import WatchKit
 final class Breathing {
     enum Phase: Equatable {
         case idle
-        case running(BoxBreath, since: Date)
+        case running(Breath, since: Date)
         case finished(kindLine: String)
     }
 
     private(set) var phase = Phase.idle
     /// The side we are on. Nil while getting ready.
-    private(set) var side: BoxBreath.Side?
+    private(set) var side: Breath.Side?
 
     static let kindLines = [
         "That was nice.\nI'm here whenever.",
@@ -46,7 +46,7 @@ final class Breathing {
         self.tap = tap
     }
 
-    func start(_ breath: BoxBreath) {
+    func start(_ breath: Breath) {
         stop()
         let began = Date.now
         phase = .running(breath, since: began)
@@ -77,14 +77,14 @@ final class Breathing {
         keepAwake.begin()
     }
 
-    private func run(_ breath: BoxBreath, since began: Date) async {
+    private func run(_ breath: Breath, since began: Date) async {
         for index in 0..<breath.sideCount {
             // Always measured from the beginning, so small delays never add up.
             guard await wait(until: breath.start(ofSide: index), since: began) else { return }
             let late = Date.now.timeIntervalSince(began) - breath.start(ofSide: index)
             // After a pause the old changes are over. Skip them quietly.
             guard late < longestLate else { continue }
-            let new = BoxBreath.Side.allCases[index % BoxBreath.Side.allCases.count]
+            let new = breath.side(at: index)
             side = new
             if leftAt == nil { tap(new.tap) }
         }
@@ -111,7 +111,7 @@ final class Breathing {
     }
 }
 
-extension BoxBreath.Side {
+extension Breath.Side {
     /// Holds are the lightest tap there is, so you can tell with eyes closed.
     var tap: WKHapticType {
         switch self {

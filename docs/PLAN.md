@@ -31,14 +31,14 @@ No accounts, no internet, no AI.
 Done when: it runs in the watch simulator and on Akanksha's watch, and the widget changes when she picks an activity.
 
 ## Stage 2: calm
-Three helpers, built one at a time.
+Three helpers, built one at a time. Tap "breathe", then pick one from big buttons.
 1. Box breathing: in 4, hold 4, out 4, hold 4, for 1, 3 or 5 minutes in whole rounds
    - A soft line runs around the screen edge: up on breathe in, across on hold, down on breathe out, back on hold
    - She grows and settles with the breath, eyes closed
    - A wrist tap at each change, softer for holds, so nobody has to look
    - "Dizzy? Stop and breathe normally." No heart rate numbers, scores or streaks
    - Arm down: Apple's mindfulness session keeps it going, and only a dim line shows
-2. A long, slow breath out: in 4, out 8
+2. A long, slow breath out: in 4, out 8, no holds. The line goes up on breathe in and takes the long way round on breathe out
 3. 5-4-3-2-1: things you can see, touch, hear, smell and taste
 
 Done when: you can follow it with your eyes closed.

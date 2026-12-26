@@ -19,8 +19,13 @@ struct ContentView: View {
     @State private var crown: Double
     @State private var showsHint: Bool
     @State private var breathing = Breathing()
-    /// True while asking how long to breathe.
-    @State private var isChoosing = false
+    /// The question on screen before breathing starts, if any.
+    @State private var question: Question?
+
+    private enum Question {
+        case which
+        case howLong(Breath.Pattern)
+    }
 
     private static let hintKey = "hasSeenCrownHint"
 
@@ -45,13 +50,8 @@ struct ContentView: View {
                 .ignoresSafeArea()
             if breathing.phase != .idle {
                 BreathingView(breathing: breathing, page: player.stillPage, isAwake: isAwake)
-            } else if isChoosing, isAwake {
-                HowLongView { minutes in
-                    withAnimation(.easeInOut(duration: 0.5)) {
-                        isChoosing = false
-                        if let minutes { breathing.start(BoxBreath(minutes: minutes)) }
-                    }
-                }
+            } else if let question, isAwake {
+                choices(for: question)
             } else {
                 home
             }
@@ -61,7 +61,7 @@ struct ContentView: View {
         }
         .onChange(of: isAwake, initial: true) {
             // Wrist down while choosing: start fresh next time.
-            if !isAwake { isChoosing = false }
+            if !isAwake { question = nil }
             if isAwake, breathing.phase == .idle { player.playActivity() } else { player.stop() }
         }
         .onChange(of: scenePhase) {
@@ -143,11 +143,33 @@ struct ContentView: View {
         }
     }
 
-    /// Opens the question "how long?".
+    @ViewBuilder private func choices(for question: Question) -> some View {
+        switch question {
+        case .which:
+            ChoiceView(choices: Breath.Pattern.allCases.map { pattern in
+                Choice(title: pattern.name, hint: pattern.hint) { ask(.howLong(pattern)) }
+            }) { ask(nil) }
+        case .howLong(let pattern):
+            ChoiceView(choices: [1, 3, 5].map { minutes in
+                Choice(title: minutes == 1 ? "1 minute" : "\(minutes) minutes") {
+                    withAnimation(.easeInOut(duration: 0.5)) {
+                        self.question = nil
+                        breathing.start(Breath(pattern, minutes: minutes))
+                    }
+                }
+            }) { ask(.which) }
+        }
+    }
+
+    private func ask(_ next: Question?) {
+        withAnimation(.easeInOut(duration: 0.3)) { question = next }
+    }
+
+    /// Opens the questions "which one?" and "how long?".
     private var breatheButton: some View {
         Button {
             player.stop()
-            withAnimation(.easeInOut(duration: 0.4)) { isChoosing = true }
+            ask(.which)
         } label: {
             Text("breathe")
                 .font(.system(size: 17, weight: .medium, design: .rounded))
