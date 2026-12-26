@@ -26,6 +26,7 @@ No accounts, no internet, no AI.
 - Pick an activity: studying, walking, resting, eating, working, breathing
 - The character takes that pose, and the watch face widget shows it
 - Animation stops when the wrist goes down
+- The app and the widget share her activity through an App Group. Checked on the real watch with a free Apple account: the widget could read what the app wrote
 
 Done when: it runs in the watch simulator and on Akanksha's watch, and the widget changes when she picks an activity.
 
