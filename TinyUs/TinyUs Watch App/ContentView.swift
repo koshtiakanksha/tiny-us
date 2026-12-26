@@ -19,6 +19,8 @@ struct ContentView: View {
     @State private var crown: Double
     @State private var showsHint: Bool
     @State private var breathing = Breathing()
+    /// True while asking how long to breathe.
+    @State private var isChoosing = false
 
     private static let hintKey = "hasSeenCrownHint"
 
@@ -41,16 +43,25 @@ struct ContentView: View {
         ZStack {
             Color.night
                 .ignoresSafeArea()
-            if breathing.phase == .idle {
-                home
-            } else {
+            if breathing.phase != .idle {
                 BreathingView(breathing: breathing, page: player.stillPage, isAwake: isAwake)
+            } else if isChoosing, isAwake {
+                HowLongView { minutes in
+                    withAnimation(.easeInOut(duration: 0.5)) {
+                        isChoosing = false
+                        if let minutes { breathing.start(BoxBreath(minutes: minutes)) }
+                    }
+                }
+            } else {
+                home
             }
         }
         .onChange(of: reduceMotion, initial: true) {
             player.reduceMotion = reduceMotion
         }
         .onChange(of: isAwake, initial: true) {
+            // Wrist down while choosing: start fresh next time.
+            if !isAwake { isChoosing = false }
             if isAwake, breathing.phase == .idle { player.playActivity() } else { player.stop() }
         }
         .onChange(of: scenePhase) {
@@ -120,7 +131,7 @@ struct ContentView: View {
 
     @ViewBuilder private var word: some View {
         if player.activity == .breathing, !showsHint {
-            minutes
+            breatheButton
         } else {
             Text(showsHint ? "Turn the crown" : player.activity.rawValue)
                 .font(.system(size: 13, weight: .medium, design: .rounded))
@@ -132,34 +143,23 @@ struct ContentView: View {
         }
     }
 
-    /// "breathe 1m 3m 5m". One tap on a number starts breathing together.
-    private var minutes: some View {
-        HStack(spacing: 0) {
+    /// Opens the question "how long?".
+    private var breatheButton: some View {
+        Button {
+            player.stop()
+            withAnimation(.easeInOut(duration: 0.4)) { isChoosing = true }
+        } label: {
             Text("breathe")
-                .padding(.trailing, 3)
-            ForEach([1, 3, 5], id: \.self) { count in
-                Button {
-                    player.stop()
-                    withAnimation(.easeInOut(duration: 0.5)) { breathing.start(BoxBreath(minutes: count)) }
-                } label: {
-                    Text("\(count)m")
-                        .frame(width: 26, height: 26)
-                        .background(Color.bubble, in: Circle())
-                        // Easier to hit than it looks.
-                        .frame(width: 30, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(count == 1 ? "Breathe for 1 minute" : "Breathe for \(count) minutes")
-            }
+                .font(.system(size: 17, weight: .medium, design: .rounded))
+                .foregroundStyle(Color.softText)
+                .frame(width: 116, height: 38)
+                .background(Color.night, in: Capsule())
+                // Easier to hit than it looks.
+                .frame(width: 140, height: 50)
+                .contentShape(Rectangle())
         }
-        .font(.system(size: 13, weight: .medium, design: .rounded))
-        .foregroundStyle(Color.softText)
-        .fixedSize()
-        .padding(.leading, 10)
-        .padding(.trailing, 2)
-        .background { Capsule().fill(Color.night).frame(height: 30) }
-        .padding(.bottom, 2)
+        .buttonStyle(.plain)
+        .accessibilityLabel("Breathe with her")
     }
 
     /// A swipe moves the crown's own value, so the two always agree.
