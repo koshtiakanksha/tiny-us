@@ -7,7 +7,7 @@
 
 **Remember:** with the free Apple account the app stops opening after 7 days, until it is installed again.
 
-**Next:** stage 5, talk to her.
+**Next:** stage 5, make your own avatar.
 
 ## The idea
 Raise your wrist and see a tiny person: you, or your partner. They are doing what that person is really doing: studying, walking, resting. Lower your wrist and it is gone.
@@ -69,13 +69,10 @@ Done when: you can start it, forget about it, and get one soft tap at the end.
 
 Done when: you can save a thought in the dark without waking up properly.
 
-## Stage 5: talk to her
-- Speak to the character and she answers. She listens first, matches your vibe, and is a bit of a mom when you need it, as in the prototype
-- Needs a small server that holds the AI key
-- If someone talks about hurting themselves: no jokes, be kind, and point them to someone they trust or local emergency help
-
-## Stage 6: make your own avatar
-- Built on the iPhone, shown on the watch. Follow prototype/avatar-maker.html
+## Stage 5: make your own avatar
+- Built on the iPhone, shown on the watch. Follow prototype/avatar-maker.html for the parts and choices, but not for the drawing style
+- Style: as close to Akanksha's stickers as we can get. Big shiny eyes, soft shading, flowing hair with strands, warm dark lines. The prototype's flat look is too plain
+- Avatars move: they blink, breathe and sway a little, and their hair follows. Calm, never bouncy
 - Choices: skin, hair, hair colour, glasses, beard, clothes, clothes colour. Everyone sees every option, with no male or female split
 - Everyone can use this, Akanksha too. She can switch between her stickers and an avatar at any time
 - Saved as a small set of choices, so sending it to a partner or friend is tiny and quick
@@ -84,8 +81,8 @@ Done when: you can save a thought in the dark without waking up properly.
 
 Done when: two very different avatars both look right hanging out, studying, resting and breathing, at full size and as a small watch face picture.
 
-## Stage 7: couples
-- Two people pair with a one-time code. Each uses their own avatar from stage 6. Each watch shows the OTHER person
+## Stage 6: couples
+- Two people pair with a one-time code. Each uses their own avatar from stage 5. Each watch shows the OTHER person
 - You choose your own activity on your watch. Your partner sees your character doing it
 - The watch may suggest ("Looks like you're walking. Show that?") but never shares without a tap
 - A status fades to a neutral pose after 2 hours, so nobody looks stuck
@@ -107,13 +104,15 @@ Done when: two watches (or two simulators) show each other's activity.
 Not now. Kept here so the idea isn't lost.
 - A small private group, up to 6. Everyone's character together in one little scene
 - Updates now and then, not live
-- Each person picks who sees them. Same privacy rules as stage 7
+- Each person picks who sees them. Same privacy rules as stage 6
 - More activities and outfits, added as data files, not new code
 
 ## Later, maybe
 Low battery nudges, leave-now reminders, holiday looks, weekly recap.
 
 ## Not doing
+Talk to her: dropped on 26 December 2026. It needs a paid AI service and a server.
+
 Bedtime stories: tried on 26 December 2026. The watch's own voices sound too robotic, and it is not what the app needs now.
 
 Ads, payments, streaks, public profiles, location sharing.
