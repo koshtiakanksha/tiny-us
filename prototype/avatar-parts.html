@@ -16,19 +16,24 @@ button[aria-pressed=true]{background:#463d42}button:focus-visible{outline:2px so
 <main><div class="me"><canvas id="me" aria-label="Your avatar"></canvas><button id="mix">Surprise me</button></div><div id="choices"></div></main>
 <script src="avatar.js"></script>
 <script>
-let look={skin:1,hairColour:1,clothColour:0,hair:'wavy',top:'sweater',beard:'none',glasses:'none',lashes:'long'}
+// Each keeps its own look, so switching back and forth loses nothing
+const looks={
+ female:{body:'female',skin:1,hairColour:1,clothColour:0,hair:'wavy',top:'sweater',beard:'none',glasses:'none',lashes:'long'},
+ male:{body:'male',skin:1,hairColour:1,clothColour:3,hair:'quiff',top:'hoodie',beard:'stubble',glasses:'none',lashes:'soft'},
+}
+let look=looks.female
 const still=new URLSearchParams(location.search).get('t'),me=document.getElementById('me'),choices=document.getElementById('choices'),dpr=devicePixelRatio||1
-const ORDER=['skin','hair','hairColour','lashes','glasses','beard','top','clothColour']
+const ORDER=['body','skin','hair','hairColour','lashes','glasses','beard','top','clothColour']
 const paint=(c,l,t)=>{const x=c.getContext('2d');x.setTransform(c.width/320,0,0,c.height/320,0,0);draw(x,l,t)}
 const big=t=>{const w=Math.round(me.clientWidth*dpr);if(me.width!==w)me.width=me.height=w;paint(me,look,t)}
 for(const key of ORDER){
  const s=document.createElement('section'),row=document.createElement('div'),h=document.createElement('h2');row.className='row';s.append(h,row);choices.append(s)
- const add=(value,name,cls,make)=>{const b=document.createElement('button');b.className=cls;b.dataset.key=key;b.dataset.value=value;b.setAttribute('aria-label',name);b.onclick=()=>{look={...look,[key]:value};refresh()};make(b);row.append(b)}
+ const add=(value,name,cls,make)=>{const b=document.createElement('button');b.className=cls;b.dataset.key=key;b.dataset.value=value;b.setAttribute('aria-label',name);b.onclick=()=>{looks[look.body]=look;look=key==='body'?looks[value]:{...look,[key]:value};refresh()};make(b);row.append(b)}
  if(COLOURS[key]){h.textContent=COLOURS[key][0];COLOURS[key][1].forEach((c,i)=>add(i,`${h.textContent} ${i+1}`,'colour',b=>b.style.background=c))}
  else{h.textContent=PARTS[key][0];for(const [v,p] of Object.entries(PARTS[key][1]))add(v,p.name,'part',b=>{const c=document.createElement('canvas');c.width=c.height=90*dpr;b.append(c,p.name)})}
 }
-function refresh(){for(const b of choices.querySelectorAll('button')){const {key,value}=b.dataset;b.setAttribute('aria-pressed',String(look[key])===value);const c=b.querySelector('canvas');if(c)paint(c,{...look,[key]:value},1.5)}if(still!==null)big(+still)}
-document.getElementById('mix').onclick=()=>{const any=a=>a[Math.random()*a.length|0];for(const k of ORDER)look[k]=COLOURS[k]?Math.random()*COLOURS[k][1].length|0:any(Object.keys(PARTS[k][1]));refresh()}
+function refresh(){for(const b of choices.querySelectorAll('button')){const {key,value}=b.dataset;b.setAttribute('aria-pressed',String(look[key])===value);const c=b.querySelector('canvas');if(c)paint(c,key==='body'&&value!==look.body?looks[value]:{...look,[key]:value},1.5)}if(still!==null)big(+still)}
+document.getElementById('mix').onclick=()=>{const any=a=>a[Math.random()*a.length|0];look={...look};for(const k of ORDER.slice(1))look[k]=COLOURS[k]?Math.random()*COLOURS[k][1].length|0:any(Object.keys(PARTS[k][1]));if(look.body==='female')look.beard='none';refresh()}
 refresh();addEventListener('resize',()=>{if(still!==null)big(+still)})
 if(still===null)requestAnimationFrame(function go(ms){big(ms/1000);requestAnimationFrame(go)})
 </script></html>

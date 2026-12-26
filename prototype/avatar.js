@@ -226,10 +226,17 @@ const GLASSES={
   line('M169 150Q178 143 188 145M111 155L105 153M242 137L248 136',LINE,4.4);line('M120 146l10-5M196 131l9-4','#fff',2.6,.22)
  }},
 }
-const PARTS={hair:['Hair',HAIR],top:['Clothes',TOP],beard:['Beard',BEARD],glasses:['Glasses',GLASSES],lashes:['Lashes',{soft:{name:'Soft'},long:{name:'Long'}}]}
+// ---------- female or male. This only changes the shape of the face and body: every part fits both ----------
+const BODY={
+ female:{name:'Female',wide:1,jaw:1,brow:1,blush:'78',
+  face:'M115 118C110 150 112 172 124 188C140 206 162 213 184 213C210 212 232 201 241 186C248 172 247 146 242 122C240 68 218 41 179 41C139 41 115 70 115 118Z'},
+ male:{name:'Male',wide:1.1,jaw:1.055,brow:2.8,blush:'48',
+  face:'M114 118C109 150 109 174 118 193C132 211 160 217 184 217C212 216 238 206 247 190C252 174 249 146 243 120C241 68 218 41 179 41C139 41 114 70 114 118Z'},
+}
+const PARTS={body:['Female or male',BODY],hair:['Hair',HAIR],top:['Clothes',TOP],beard:['Beard',BEARD],glasses:['Glasses',GLASSES],lashes:['Lashes',{soft:{name:'Soft'},long:{name:'Long'}}]}
 
 function draw(c,look,time){
- const a={...look,lashes:look.lashes==='long'},style=HAIR[a.hair]
+ const a={...look,lashes:look.lashes==='long'},style=HAIR[a.hair],body=BODY[a.body||'female']
  const [skin,skinDark,blush]=skinTones(COLOURS.skin[1][a.skin]),[hair,hairDark,hairLight]=hairTones(COLOURS.hairColour[1][a.hairColour]),[cloth,clothDark,clothLight]=clothTones(COLOURS.clothColour[1][a.clothColour])
  // A scarf or turban is a lighter shade of the clothes, so the two don't melt together
  const [scarf,scarfDark,scarfLight]=clothTones(mix(COLOURS.clothColour[1][a.clothColour],'#efe2d2',.3))
@@ -270,7 +277,7 @@ function draw(c,look,time){
  withHead(style.back)
 
  // body
- c.save();c.translate(180,306);c.scale(1+slow*.004,1+slow*.009);c.translate(-180,-306)
+ c.save();c.translate(180,306);c.scale((1+slow*.004)*body.wide,1+slow*.009);c.translate(-180,-306)
  const top=TOP[a.top];top.behind?.(k)
  const neck=P('M166 200C168 226 167 236 160 244C176 262 206 258 218 238C204 232 201 222 201 200Z');line(neck,LINE,4);fill(neck,skin)
  within(neck,()=>{c.globalAlpha=.75;fill('M150 190H220V222Q186 238 150 224Z',skinDark)})
@@ -289,16 +296,16 @@ function draw(c,look,time){
  c.save();headMove()
  const ear=style.ear??12
  if(ear)for(const [x,y,s] of [[111,174,1],[247,162,-1]]){const e=new Path2D();e.ellipse(x,y,ear,16,s*-.12,0,7);line(e,LINE,4.4);fill(e,skin);line(`M${x-s*4} ${y-7}q${s*7} 3 ${s*4} 13`,skinDark,2.2,.9)}
- const face=P('M115 118C110 150 112 172 124 188C140 206 162 213 184 213C210 212 232 201 241 186C248 172 247 146 242 122C240 68 218 41 179 41C139 41 115 70 115 118Z')
+ const face=P(body.face)
  line(face,LINE,4.4);fill(face,skin)
  k.face=face
  within(face,()=>{
-  glow(180,130,75,'#ffd9b8','30');glow(140,181,27,blush,'78');glow(227,167,25,blush,'78')
-  line('M118 176C132 206 160 211 184 211C212 210 236 198 244 170',skinDark,6,.4)
+  glow(180,130,75,'#ffd9b8','30');glow(140,181,27,blush,body.blush);glow(227,167,25,blush,body.blush)
+  line(body.face,skinDark,9,.33)
   if(style.shade)line(style.shade,skinDark,12,.52)
   line('M134 186l3-7M141 187l3-7M224 172l3-7M231 170l3-7',blush,1.3,.5)
  })
- BEARD[a.beard].on?.(k)
+ c.save();if(a.beard==='full'){c.translate(183,150);c.scale(body.jaw,1.01);c.translate(-183,-150)}BEARD[a.beard].on?.(k);c.restore()
  // eyes. The whole eye squashes towards its lower edge to blink
  const beat=(t%4.3)/4.3*4.3,close=beat<.2?Math.sin(beat/.2*Math.PI):0
  const eye=(shape,lid,wing,ix,iy,hx,hy,by,shut)=>{
@@ -319,7 +326,7 @@ function draw(c,look,time){
  eye('M197 156C194 146 196 134 206 127C217 121 229 125 234 134C237 143 234 150 229 153C219 153 208 154 197 156Z','M196 152C194 142 197 133 206 126C217 120 230 124 235 135',['M229 125C234 127 237 124 240 118C241 124 241 134 237 143L232 136Z','M236 131l7-3M231 124l3-7M231 153l5 1'],210,143,204,139,154,['M197 150Q218 156 236 142','M233 145l6 3M228 148l4 4'])
  line('M126 138C134 131 148 131 159 139M195 133C199 121 212 116 226 119',skinDark,1.6,.85)
  const by=-close*-1.5+slow*.3
- c.save();c.translate(0,by);const br=P('M121 124C126 113 144 109 157 117C158 119 157 121 155 121C143 118 132 119 121 124ZM189 113C188 106 200 97 212 97C221 97 228 101 232 106C218 103 203 104 191 114Z');const brow=mix(hair,LINE,.85);fill(br,brow);line(br,brow,a.lashes?1:2.2);c.restore()
+ c.save();c.translate(0,by);const br=P('M121 124C126 113 144 109 157 117C158 119 157 121 155 121C143 118 132 119 121 124ZM189 113C188 106 200 97 212 97C221 97 228 101 232 106C218 103 203 104 191 114Z');const brow=mix(hair,LINE,.85);fill(br,brow);line(br,brow,body.brow);c.restore()
  line('M184 166Q188 169 191 165',skinDark,2.4)
  // mouth
  fill('M176 185Q189 190 200 181Q194 191 187 191Q180 191 176 185Z',blush+'99');line('M174 183Q188 189 201 179',LINE,2.4);if(a.beard!=='full')line('M173.500 183h.1M201.500 178.500h.1',LINE,4)

@@ -74,7 +74,7 @@ Done when: you can save a thought in the dark without waking up properly.
 - Steps: 1 style test (done), 2 all the parts (done), 3 on the watch with moods, activities and the watch face, 4 the maker on the iPhone
 - Style: as close to Akanksha's stickers as we can get. Big shiny eyes, soft shading, flowing hair with strands, warm dark lines. The prototype's flat look is too plain
 - Avatars move: they blink, breathe and sway a little, and their hair follows. Calm, never bouncy
-- Choices: skin, hair, hair colour, lashes, glasses, beard, clothes, clothes colour. Everyone sees every option, with no male or female split
+- Choices: female or male, skin, hair, hair colour, lashes, glasses, beard, clothes, clothes colour. Female or male changes the face and body shape and gives a starting look. Every hairstyle, outfit and other part is open to both
 - Everyone can use this, Akanksha too. She can switch between her stickers and an avatar at any time
 - Saved as a small set of choices, so sending it to a partner or friend is tiny and quick
 - Every activity must work for every avatar: draw activities once as poses and props, then put the avatar into them
