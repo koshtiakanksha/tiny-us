@@ -1,18 +1,13 @@
 # Tiny Us: the plan
 
-## Where we stopped (25 December 2026)
-**Done and on GitHub:** stage 1 (she lives on the watch and the watch face), stage 2 (calm: box breath, long breath out, 5-4-3-2-1), stage 3 (study timer), and the first half of stage 4 (the dark sleep screen that keeps a thought until morning).
+## Where we are (26 December 2026)
+**Done and on GitHub:** stage 1 (she lives on the watch and the watch face), stage 2 (calm), stage 3 (study timer) and stage 4 (sleep: a dark screen that keeps a thought until morning).
 
-**Check first next time**
-- Is TinyUs still on the watch? It vanished once today. See docs/TROUBLESHOOTING.md. If it is gone again, find the cause before reinstalling
-- The free Apple account: the app stops opening around 1 January 2027 until it is installed again
-- Not tried on the real watch yet: a full 15 minute study session with the app closed, speaking a thought, a thought coming back in the morning, and the fixed back arrow on the sleep screen
+**Still to try on the real watch:** a full 15 minute study session with the app closed, speaking a thought, a thought coming back in the morning, and the back arrow on the sleep screen.
 
-**Next:** the second half of stage 4, bedtime stories read aloud.
-1. Put a short voice sample on the watch. Is the voice nice enough? Does it play from the watch's own speaker, and keep going with the arm down?
-2. Only then write the stories
+**Remember:** with the free Apple account the app stops opening after 7 days, until it is installed again.
 
-Then stage 5, talk to her.
+**Next:** stage 5, talk to her.
 
 ## The idea
 Raise your wrist and see a tiny person: you, or your partner. They are doing what that person is really doing: studying, walking, resting. Lower your wrist and it is gone.
@@ -67,13 +62,12 @@ Done when: you can follow it with your eyes closed.
 Done when: you can start it, forget about it, and get one soft tap at the end.
 
 ## Stage 4: sleep
-- Bedtime stories, on a very dark screen
+- A very dark screen
 - Save a late-night thought quickly, so it is there in the morning
 - Thoughts stay private to you: on this watch only, never on the watch face or in a notification
 - A thought comes back when the app is opened after 5 in the morning, at least 3 hours later. "Got it" deletes it
-- Stories are read aloud with the watch's own voice. A few are stored in the app. Stories about your day wait for stage 5
 
-Done when: you can save a thought in the dark without waking up properly, and a story ends quietly.
+Done when: you can save a thought in the dark without waking up properly.
 
 ## Stage 5: talk to her
 - Speak to the character and she answers. She listens first, matches your vibe, and is a bit of a mom when you need it, as in the prototype
@@ -120,6 +114,8 @@ Not now. Kept here so the idea isn't lost.
 Low battery nudges, leave-now reminders, holiday looks, weekly recap.
 
 ## Not doing
+Bedtime stories: tried on 26 December 2026. The watch's own voices sound too robotic, and it is not what the app needs now.
+
 Ads, payments, streaks, public profiles, location sharing.
 
 ## New art needed
