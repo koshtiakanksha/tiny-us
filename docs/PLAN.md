@@ -1,5 +1,19 @@
 # Tiny Us: the plan
 
+## Where we stopped (25 December 2026)
+**Done and on GitHub:** stage 1 (she lives on the watch and the watch face), stage 2 (calm: box breath, long breath out, 5-4-3-2-1), stage 3 (study timer), and the first half of stage 4 (the dark sleep screen that keeps a thought until morning).
+
+**Check first next time**
+- Is TinyUs still on the watch? It vanished once today. See docs/TROUBLESHOOTING.md. If it is gone again, find the cause before reinstalling
+- The free Apple account: the app stops opening around 1 January 2027 until it is installed again
+- Not tried on the real watch yet: a full 15 minute study session with the app closed, speaking a thought, a thought coming back in the morning, and the fixed back arrow on the sleep screen
+
+**Next:** the second half of stage 4, bedtime stories read aloud.
+1. Put a short voice sample on the watch. Is the voice nice enough? Does it play from the watch's own speaker, and keep going with the arm down?
+2. Only then write the stories
+
+Then stage 5, talk to her.
+
 ## The idea
 Raise your wrist and see a tiny person: you, or your partner. They are doing what that person is really doing: studying, walking, resting. Lower your wrist and it is gone.
 
