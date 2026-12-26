@@ -12,42 +12,60 @@ import SwiftUI
 /// the crown never have to wait for a drawing.
 @Observable
 final class AvatarStage {
-    static let shared = AvatarStage()
+    struct Scene: Hashable {
+        var look: AvatarLook
+        var pose: AvatarPose
+    }
 
     /// Pictures a second. Enough for a slow sway, and kind to the battery: one
     /// picture takes a Series 11 about 30 ms.
     nonisolated static let pace = 10.0
     nonisolated static let pixels = 360
 
+    /// Views that show the same thing share one stage, so it is only drawn once.
+    private static var open: [Scene: AvatarStage] = [:]
+
+    static func shared(for scene: Scene) -> AvatarStage {
+        if let stage = open[scene] { return stage }
+        // Forget the ones nobody is looking at.
+        open = open.filter { $0.value.viewers > 0 }
+        let stage = AvatarStage(scene)
+        open[scene] = stage
+        return stage
+    }
+
     private(set) var picture: CGImage?
-    private(set) var look: AvatarLook?
+    private let scene: Scene
     /// How many views show her now. She only moves while there is at least one.
     @ObservationIgnored private var viewers = 0
     @ObservationIgnored private var moving: Task<Void, Never>?
     @ObservationIgnored private var time = AvatarPainter.stillTime
 
-    func arrive(_ look: AvatarLook, isStill: Bool) {
+    init(_ scene: Scene) {
+        self.scene = scene
+        picture = AvatarPainter.picture(of: scene.look, doing: scene.pose, at: time, pixels: Self.pixels)
+    }
+
+    func arrive(isStill: Bool) {
         viewers += 1
-        show(look, isStill: isStill)
+        setStill(isStill)
     }
 
     func leave() {
         viewers = max(0, viewers - 1)
-        guard viewers == 0 else { return }
-        moving?.cancel()
-        moving = nil
+        if viewers == 0 { setStill(true) }
     }
 
-    func show(_ look: AvatarLook, isStill: Bool) {
-        if look != self.look || picture == nil {
-            self.look = look
-            picture = AvatarPainter.picture(of: look, at: time, pixels: Self.pixels)
+    func setStill(_ isStill: Bool) {
+        if isStill {
+            moving?.cancel()
+            moving = nil
+        } else if moving == nil {
+            moving = Task { await move() }
         }
-        moving?.cancel()
-        moving = isStill ? nil : Task { await move(look) }
     }
 
-    private func move(_ look: AvatarLook) async {
+    private func move() async {
         let clock = ContinuousClock()
         // Starts where she stopped, so she never jumps.
         let began = clock.now, from = time
@@ -59,23 +77,32 @@ final class AvatarStage {
             guard (try? await clock.sleep(until: next)) != nil else { return }
             let passed = began.duration(to: next)
             let now = from + Double(passed.components.seconds) + Double(passed.components.attoseconds) / 1e18
-            let new = await Self.paint(look, at: now)
+            let new = await Self.paint(scene, at: now)
             guard !Task.isCancelled else { return }
             time = now
             picture = new
         }
     }
 
-    @concurrent nonisolated private static func paint(_ look: AvatarLook, at time: Double) async -> CGImage? {
-        AvatarPainter.picture(of: look, at: time, pixels: pixels)
+    @concurrent nonisolated private static func paint(_ scene: Scene, at time: Double) async -> CGImage? {
+        AvatarPainter.picture(of: scene.look, doing: scene.pose, at: time, pixels: pixels)
     }
 }
 
 struct AvatarView: View {
     let look: AvatarLook
+    let pose: AvatarPose
 
+    var body: some View {
+        let scene = AvatarStage.Scene(look: look, pose: pose)
+        // A new id for every scene, so each stage hears exactly one hello and one goodbye.
+        StageView(stage: .shared(for: scene)).id(scene)
+    }
+}
+
+private struct StageView: View {
+    @State var stage: AvatarStage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let stage = AvatarStage.shared
 
     var body: some View {
         ZStack {
@@ -87,9 +114,8 @@ struct AvatarView: View {
             }
         }
         .aspectRatio(1, contentMode: .fit)
-        .onAppear { stage.arrive(look, isStill: reduceMotion) }
+        .onAppear { stage.arrive(isStill: reduceMotion) }
         .onDisappear { stage.leave() }
-        .onChange(of: look) { stage.show(look, isStill: reduceMotion) }
-        .onChange(of: reduceMotion) { stage.show(look, isStill: reduceMotion) }
+        .onChange(of: reduceMotion) { stage.setStill(reduceMotion) }
     }
 }

@@ -29,6 +29,8 @@ final class Player {
     private let settleTime: Duration
     private var bag = MoodBag()
     private var playing: Task<Void, Never>?
+    /// The crown moved, but the choice isn't saved yet.
+    private var isTurning = false
 
     init(
         character: any TinyCharacter = StickerCharacter(),
@@ -40,7 +42,8 @@ final class Player {
         self.store = store
         self.pageTime = pageTime
         self.settleTime = settleTime
-        let saved = store.load()
+        // Something you picked less than an hour ago, or else what your day says.
+        let saved = store.chosen() ?? MyDay.load(from: store.defaults).activity(at: .now)
         activity = saved
         page = character.book(for: saved).still
     }
@@ -49,6 +52,17 @@ final class Player {
         mood = nil
         if reduceMotion { return stop() }
         play(character.book(for: activity))
+    }
+
+    /// Your day goes on: she changes by herself, unless you picked something in
+    /// the last hour, or a mood is showing. Nothing is saved.
+    func follow(_ new: Activity) {
+        guard new != activity, mood == nil, !isTurning, store.chosen() == nil else { return }
+        playing?.cancel()
+        isPlaying = false
+        activity = new
+        page = stillPage
+        playActivity()
     }
 
     /// Stickers or avatar. She changes at once and keeps her activity.
@@ -72,7 +86,8 @@ final class Player {
         mood = nil
         isPlaying = false
         // If the crown had only just stopped, keep that choice too.
-        if store.load() != activity { store.save(activity) }
+        if isTurning { store.save(activity) }
+        isTurning = false
     }
 
     /// Called at every click of the crown. She changes at once, but the choice
@@ -83,9 +98,12 @@ final class Player {
         mood = nil
         isPlaying = false
         activity = new
+        page = stillPage
+        isTurning = true
         playing = Task {
             guard (try? await Task.sleep(for: settleTime)) != nil else { return }
             store.save(new)
+            isTurning = false
             playActivity()
         }
     }
@@ -108,6 +126,8 @@ final class Player {
             do {
                 for _ in 0..<times {
                     for next in pages {
+                        // Stopped before it even began: then don't touch the page.
+                        try Task.checkCancellation()
                         page = next
                         try await Task.sleep(for: time)
                     }

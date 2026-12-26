@@ -36,6 +36,17 @@ struct AvatarTests {
         }
     }
 
+    @Test func everyPoseDrawsForEveryone() throws {
+        for look in [AvatarLook.female, .male] {
+            for pose in AvatarPose.all {
+                for time in [0.0, 1.5, 3.9] {
+                    let picture = try #require(AvatarPainter.picture(of: look, doing: pose, at: time, pixels: 64))
+                    #expect((0.25...1).contains(covered(picture)), "\(pose)")
+                }
+            }
+        }
+    }
+
     @Test func aLookSurvivesSaving() throws {
         let saved = try JSONEncoder().encode(AvatarLook.male)
         #expect(try JSONDecoder().decode(AvatarLook.self, from: saved) == .male)
@@ -54,8 +65,8 @@ struct AvatarTests {
     }
 
     @Test func sheOnlyMovesWhileSomeoneIsLooking() async throws {
-        let stage = AvatarStage()
-        stage.arrive(.female, isStill: false)
+        let stage = AvatarStage(.init(look: .female, pose: .hanging))
+        stage.arrive(isStill: false)
         let first = try #require(stage.picture)
         for _ in 0..<200 where stage.picture === first { try await Task.sleep(for: .milliseconds(20)) }
         #expect(stage.picture !== first)
@@ -67,8 +78,8 @@ struct AvatarTests {
     }
 
     @Test func reduceMotionKeepsHerStill() async throws {
-        let stage = AvatarStage()
-        stage.arrive(.female, isStill: true)
+        let stage = AvatarStage(.init(look: .female, pose: .hanging))
+        stage.arrive(isStill: true)
         let first = stage.picture
         try await Task.sleep(for: .milliseconds(400))
         #expect(stage.picture === first)
@@ -79,7 +90,7 @@ struct AvatarTests {
         let store = ActivityStore(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
         store.save(.walking)
         let player = Player(character: AvatarCharacter(look: .female), store: store)
-        #expect(player.stillPage == .avatar(.female))
+        #expect(player.stillPage == .avatar(.female, .walking))
         player.become(StickerCharacter())
         #expect(player.activity == .walking)
         #expect(player.page == StickerCharacter().book(for: .walking).still)

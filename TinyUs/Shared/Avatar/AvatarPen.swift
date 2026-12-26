@@ -58,13 +58,15 @@ nonisolated final class AvatarPen {
     var skin, hair, cloth, scarf: Tones
     /// Her breath and her sway, each from -1 to 1.
     let breath, sway: Double
-    private let time: Double
+    let time: Double
 
-    init(_ context: CGContext, look: AvatarLook, time: Double) {
+    init(_ context: CGContext, look: AvatarLook, pose: AvatarPose = .hanging, time: Double) {
         c = context
         self.time = time
-        breath = sin(time * 1.15)
-        sway = sin(time * 0.8)
+        // Asleep she breathes slower and hardly sways.
+        let isAsleep = pose == .sleeping
+        breath = sin(time * 1.15 * (isAsleep ? 0.6 : 1))
+        sway = sin(time * 0.8) * (isAsleep ? 0.35 : 1)
         let clothInk = AvatarColours.pick(look.clothColour, from: AvatarColours.cloth)
         skin = .skin(AvatarColours.pick(look.skin, from: AvatarColours.skin))
         hair = .hair(AvatarColours.pick(look.hairColour, from: AvatarColours.hair))
@@ -76,6 +78,25 @@ nonisolated final class AvatarPen {
     }
 
     // MARK: Moving
+
+    /// Her steps, and how high the cup and the arms are, from 0 to 1.
+    var step: Double { time * 5.2 }
+    var sip: Double { Self.lift(time, 1.1, 1.5, 1.1, 2.6) }
+    var reach: Double { Self.lift(time, 1.4, 2.2, 1.4, 1.2) }
+
+    /// Starts and ends softly.
+    static func ease(_ x: Double) -> Double {
+        let x = min(1, max(0, x))
+        return x * x * (3 - 2 * x)
+    }
+
+    /// Goes up, stays, comes down and rests, again and again.
+    private static func lift(_ time: Double, _ up: Double, _ stay: Double, _ down: Double, _ rest: Double) -> Double {
+        let t = time.truncatingRemainder(dividingBy: up + stay + down + rest)
+        if t < up { return ease(t / up) }
+        if t < up + stay { return 1 }
+        return t < up + stay + down ? 1 - ease((t - up - stay) / down) : 0
+    }
 
     /// Hair follows the head a moment later, and the lower it hangs, the later.
     func late(_ y: Double) -> Double { sin(time * 0.8 - 0.5 - (y - 60) / 170) }

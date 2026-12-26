@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSMotionUsageDescription</key>
+	<string>So she walks when you walk, and stretches when you get up after a long time. It stays on your watch.</string>
 	<key>WKBackgroundModes</key>
 	<array>
 		<string>mindfulness</string>

@@ -15,10 +15,16 @@ struct StudyDesk: View {
     static let steps = 36
 
     let step: Int
+    /// An avatar brings its own sleeves and skin.
+    var look: AvatarLook?
 
     private let ink = Color(hex: 0x2b1a16)
-    private let sleeve = Color(hex: 0x7a7b88)
-    private let skin = Color(hex: 0xd5a386)
+    private var sleeve: Color {
+        look.map { Color(cgColor: AvatarColours.pick($0.clothColour, from: AvatarColours.cloth).cg()) } ?? Color(hex: 0x7a7b88)
+    }
+    private var skin: Color {
+        look.map { Color(cgColor: AvatarColours.pick($0.skin, from: AvatarColours.skin).cg()) } ?? Color(hex: 0xd5a386)
+    }
 
     var body: some View {
         Canvas { context, size in

@@ -12,7 +12,7 @@ final class TapTests: XCTestCase {
     private func open(startingWith activity: String? = nil, hint: Bool = false) -> XCUIElement {
         let app = XCUIApplication()
         // "-activity walking" makes the app start as if walking was saved.
-        if let activity { app.launchArguments = ["-activity", activity] }
+        if let activity { app.launchArguments = ["-activity", activity, "-keepsActivity", "YES"] }
         app.launchArguments += ["-hasSeenCrownHint", hint ? "NO" : "YES"]
         app.launch()
         let her = app.buttons["Your tiny character"]
@@ -43,7 +43,7 @@ final class TapTests: XCTestCase {
 
         // One full turn is more than enough to reach the last one.
         XCUIDevice.shared.rotateDigitalCrown(delta: 1.5)
-        XCTAssertEqual(value(her), "breathing")
+        XCTAssertEqual(value(her), "scrolling")
 
         // Go back a little, wait for it to be saved, then open the app again.
         XCUIDevice.shared.rotateDigitalCrown(delta: -0.25)
@@ -168,7 +168,7 @@ final class TapTests: XCTestCase {
 
         // And one that runs to its end, with very short minutes.
         app.terminate()
-        app.launchArguments = ["-activity", "studying", "-hasSeenCrownHint", "YES", "-testMinute", "0.6"]
+        app.launchArguments = ["-activity", "studying", "-keepsActivity", "YES", "-hasSeenCrownHint", "YES", "-testMinute", "0.6"]
         app.launch()
         XCTAssertTrue(app.buttons["Study with her"].waitForExistence(timeout: 10))
         app.buttons["Study with her"].tap()
@@ -179,7 +179,7 @@ final class TapTests: XCTestCase {
 
     func testAThoughtIsSavedAtNightAndComesBackInTheMorning() {
         let app = XCUIApplication()
-        let night = ["-activity", "resting", "-hasSeenCrownHint", "YES"]
+        let night = ["-activity", "resting", "-keepsActivity", "YES", "-hasSeenCrownHint", "YES"]
         func reopen(_ arguments: [String]) {
             app.terminate()
             app.launchArguments = arguments

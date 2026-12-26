@@ -32,6 +32,7 @@ struct ContentView: View {
     @State private var thoughts = NightThoughts()
     /// A thought from the night that she is showing now.
     @State private var remembered: NightThought?
+    @State private var motion = MotionSense()
     @AppStorage("usesStickers") private var usesStickers = false
 
     private enum Question {
@@ -118,6 +119,8 @@ struct ContentView: View {
             default: break
             }
         }
+        .task(id: isAwake) { await followTheDay() }
+        .onChange(of: motion.movement) { follow() }
         .task(id: isAwake) {
             // The hint leaves by itself, once it has really been on screen.
             guard isAwake, showsHint else { return }
@@ -188,7 +191,7 @@ struct ContentView: View {
                 withAnimation(.easeInOut(duration: 0.8)) { isSleeping = true }
             }
         } else {
-            Text(showsHint ? "Turn the crown" : player.activity.rawValue)
+            Text(showsHint ? "Turn the crown" : player.activity == .drinking ? MyDay.load().drink.rawValue : player.activity.rawValue)
                 .font(.system(size: 13, weight: .medium, design: .rounded))
                 .foregroundStyle(Color.softText)
                 .padding(.horizontal, 10)
@@ -251,7 +254,28 @@ struct ContentView: View {
 
     /// Until the maker is on the iPhone, there is one avatar to look at.
     private static func character(stickers: Bool) -> any TinyCharacter {
-        stickers ? StickerCharacter() : AvatarCharacter(look: .female)
+        stickers ? StickerCharacter() : AvatarCharacter(look: .female, drink: MyDay.load().drink)
+    }
+
+    /// Looks at the clock and the motion sensor while you are looking at her.
+    private func followTheDay() async {
+        guard isAwake else { return motion.stop() }
+        motion.start()
+        while !Task.isCancelled {
+            motion.update()
+            follow()
+            guard (try? await Task.sleep(for: .seconds(15))) != nil else { return }
+        }
+    }
+
+    private func follow() {
+        // Not in the middle of something you do together.
+        guard isAwake, breathing.phase == .idle, study.phase == .idle, grounding == nil, question == nil, !isSleeping else { return }
+        withAnimation(.easeInOut(duration: 0.5)) {
+            player.follow(MyDay.load().activity(at: .now, moving: motion.movement))
+        }
+        // The crown has to know where she is now.
+        crown = Double(Activity.allCases.firstIndex(of: player.activity)!)
     }
 
     private func switchCharacter() {

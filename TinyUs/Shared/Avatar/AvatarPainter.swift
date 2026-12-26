@@ -14,7 +14,7 @@ nonisolated enum AvatarPainter {
     static let stillTime = 1.5
 
     /// A see-through picture of `pixels` by `pixels`.
-    static func picture(of look: AvatarLook, at time: Double, pixels: Int) -> CGImage? {
+    static func picture(of look: AvatarLook, doing pose: AvatarPose = .hanging, at time: Double, pixels: Int) -> CGImage? {
         guard let page = CGContext(
             data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
             space: Ink.space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
@@ -23,12 +23,13 @@ nonisolated enum AvatarPainter {
         let scale = Double(pixels) / 320
         page.translateBy(x: 0, y: Double(pixels))
         page.scaleBy(x: scale, y: -scale)
-        draw(look, at: time, in: page)
+        draw(look, doing: pose, at: time, in: page)
         return page.makeImage()
     }
 
-    static func draw(_ look: AvatarLook, at time: Double, in c: CGContext) {
-        let p = AvatarPen(c, look: look, time: time)
+    static func draw(_ look: AvatarLook, doing pose: AvatarPose = .hanging, at time: Double, in c: CGContext) {
+        let look = pose.dressed(look)
+        let p = AvatarPen(c, look: look, pose: pose, time: time)
         let hat = look.hat
 
         /// Everything that sways with the head.
@@ -51,14 +52,20 @@ nonisolated enum AvatarPainter {
             c.restoreGState()
         }
 
+        c.saveGState()
+        pose.begin(p)
         withHead { hair(.back) }
-        drawBody(look, p)
+        pose.drawArms(p)
+        drawBody(look, p, isSmall: pose == .walking)
+        pose.drawNearArm(p)
         withHead { hair(.over) }
         withHead {
-            drawFace(look, p, blink: blink(at: time))
+            drawFace(look, p, pose: pose, blink: blink(at: time))
             hair(.front)
             if !hat.hidesHair { hat.draw(.front, with: p) }
         }
+        pose.finish(p)
+        c.restoreGState()
     }
 
     /// 0 is open, 1 is closed. A short blink every 4.3 seconds.
@@ -69,12 +76,18 @@ nonisolated enum AvatarPainter {
 
     // MARK: Body
 
-    private static func drawBody(_ look: AvatarLook, _ p: AvatarPen) {
+    private static func drawBody(_ look: AvatarLook, _ p: AvatarPen, isSmall: Bool) {
         let c = p.c
         c.saveGState()
         c.translateBy(x: 180, y: 306)
         c.scaleBy(x: (1 + p.breath * 0.004) * (look.body == .male ? 1.1 : 1), y: 1 + p.breath * 0.009)
         c.translateBy(x: -180, y: -306)
+        if isSmall {
+            // A whole figure has a small body under a big head.
+            c.translateBy(x: 180, y: 238)
+            c.scaleBy(x: 0.66, y: 0.74)
+            c.translateBy(x: -180, y: -238)
+        }
         look.top.drawBehind(with: p)
 
         let neck = SVG.path("M166 200C168 226 167 236 160 244C176 262 206 258 218 238C204 232 201 222 201 200Z")
@@ -104,8 +117,10 @@ nonisolated enum AvatarPainter {
     private static let femaleFace = "M115 118C110 150 112 172 124 188C140 206 162 213 184 213C210 212 232 201 241 186C248 172 247 146 242 122C240 68 218 41 179 41C139 41 115 70 115 118Z"
     private static let maleFace = "M114 118C109 150 109 174 118 193C132 211 160 217 184 217C212 216 238 206 247 190C252 174 249 146 243 120C241 68 218 41 179 41C139 41 114 70 114 118Z"
 
-    private static func drawFace(_ look: AvatarLook, _ p: AvatarPen, blink: Double) {
-        let c = p.c, isMale = look.body == .male
+    private static func drawFace(_ look: AvatarLook, _ p: AvatarPen, pose: AvatarPose, blink: Double) {
+        let c = p.c, eyes = pose.eyes(p)
+        let blink = eyes == .shut ? 1 : eyes == .down ? max(blink, 0.3) : blink
+        let isMale = look.body == .male
         let ear = look.hat.hidesHair ? look.hat.ear : look.hair.ear
         let shade = look.hat.hidesHair ? look.hat.shade : look.hair.shade
         if ear > 0 {
@@ -138,11 +153,11 @@ nonisolated enum AvatarPainter {
         look.beard.draw(with: p, face: face)
         c.restoreGState()
 
-        for eye in [Eye.left, .right] { draw(eye, look, p, blink) }
+        for eye in [Eye.left, .right] { draw(eye, look, p, blink, lower: eyes == .down ? 6 : 0) }
         p.line("M126 138C134 131 148 131 159 139M195 133C199 121 212 116 226 119", p.skin.dark, 1.6, 0.85)
         drawBrows(look, p, lift: blink * 1.5 + p.breath * 0.3)
         p.line("M184 166Q188 169 191 165", p.skin.dark, 2.4)
-        drawMouth(look, p)
+        drawMouth(look, p, pose.mouth(p))
         if ear > 0 { look.earrings.draw(with: p) }
         look.glasses.draw(with: p)
     }
@@ -171,7 +186,7 @@ nonisolated enum AvatarPainter {
         )
     }
 
-    private static func draw(_ eye: Eye, _ look: AvatarLook, _ p: AvatarPen, _ blink: Double) {
+    private static func draw(_ eye: Eye, _ look: AvatarLook, _ p: AvatarPen, _ blink: Double, lower: Double) {
         let c = p.c, hasLashes = look.lashes == .long
         if blink > 0.7 {
             p.line(eye.shut, .outline, 4)
@@ -184,7 +199,7 @@ nonisolated enum AvatarPainter {
         c.translateBy(x: 0, y: -eye.bottom)
         p.fill(eye.shape, 0xf6efeb)
         p.within(SVG.path(eye.shape)) {
-            let (x, y) = eye.iris
+            let x = eye.iris.x, y = eye.iris.y + lower
             let iris = p.oval(x, y, 17.5, 19), dark: Ink = 0x1d100e
             let colour = AvatarColours.pick(look.eyeColour, from: AvatarColours.eyes)
             let tones = [dark.cg(), colour.mixed(with: dark, 0.62).cg(), colour.mixed(with: 0xffd9a8, 0.16).cg()] as CFArray
@@ -196,9 +211,9 @@ nonisolated enum AvatarPainter {
             p.fill(p.oval(x + 1, y - 1, 8, 9), 0x170c0b)
             p.line(eye.lid, .outline, 9, 0.28)
         }
-        p.fill(p.oval(eye.shine.x, eye.shine.y, 5.6, 4.3, turn: -0.25), 0xffffff)
-        p.fill(p.dot(eye.iris.x - 6, eye.iris.y + 10, 1.5), 0xffdcb8, 0.8)
-        p.fill(p.dot(eye.iris.x + 7, eye.iris.y + 9, 1), 0xffdcb8, 0.8)
+        p.fill(p.oval(eye.shine.x, eye.shine.y + lower, 5.6, 4.3, turn: -0.25), 0xffffff)
+        p.fill(p.dot(eye.iris.x - 6, eye.iris.y + lower + 10, 1.5), 0xffdcb8, 0.8)
+        p.fill(p.dot(eye.iris.x + 7, eye.iris.y + lower + 9, 1), 0xffdcb8, 0.8)
         p.line(eye.shape, .outline, 1.6)
         p.line(eye.lid, .outline, hasLashes ? 4.8 : 3.8)
         if hasLashes {
@@ -223,7 +238,7 @@ nonisolated enum AvatarPainter {
         p.c.restoreGState()
     }
 
-    private static func drawMouth(_ look: AvatarLook, _ p: AvatarPen) {
+    private static func drawMouth(_ look: AvatarLook, _ p: AvatarPen, _ mouth: AvatarPose.Mouth) {
         let colour: Ink? = switch look.lips {
         case .natural: nil
         case .rose: 0xc26a70
@@ -235,7 +250,17 @@ nonisolated enum AvatarPainter {
         } else {
             p.fill("M176 185Q189 190 200 181Q194 191 187 191Q180 191 176 185Z", p.skin.light, 0.6)
         }
-        p.line("M174 183Q188 189 201 179", .outline, 2.4)
-        if look.beard != .full { p.line("M173.5 183h.1M201.5 178.5h.1", .outline, 4) }
+        switch mouth {
+        case .smile:
+            p.line("M174 183Q188 189 201 179", .outline, 2.4)
+            if look.beard != .full { p.line("M173.5 183h.1M201.5 178.5h.1", .outline, 4) }
+        case .asleep:
+            p.line("M180 184Q188 188 196 182", .outline, 2.4)
+        case .yawn:
+            let open = p.oval(188, 187, 8.5, 10.5, turn: -0.15)
+            p.fill(open, 0x6b2f30)
+            p.line(open, .outline, 2.4)
+            p.within(open) { p.fill(p.oval(188, 196, 7, 5), 0xc77a78) }
+        }
     }
 }

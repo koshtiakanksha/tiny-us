@@ -13,7 +13,7 @@ enum Page: Equatable {
     /// The same, sitting at the study desk. The step moves the pencil.
     case stickerAtDesk(String, step: Int)
     /// An avatar. It moves by itself, so it needs no numbered pictures.
-    case avatar(AvatarLook)
+    case avatar(AvatarLook, AvatarPose)
     case avatarAtDesk(AvatarLook, step: Int)
 }
 
@@ -45,7 +45,11 @@ struct StickerCharacter: TinyCharacter {
         case .walking:
             // Stand-in until there is walking art.
             return book(for: .didIt, endingOn: 0)
-        case .eating:
+        case .hangingOut, .stretching:
+            return book(for: .didIt, endingOn: 0)
+        case .scrolling:
+            return book(for: .funny, endingOn: 0)
+        case .eating, .drinking:
             // Stand-in until there is eating art.
             return book(for: .treat, endingOn: 0)
         case .breathing:
@@ -70,21 +74,35 @@ struct StickerCharacter: TinyCharacter {
 
 struct AvatarCharacter: TinyCharacter {
     let look: AvatarLook
+    var drink = Drink.coffee
 
     func book(for activity: Activity) -> FlipBook {
-        switch activity {
-        case .studying, .working:
+        guard activity != .studying else {
             let pages = (0..<StudyDesk.steps).map { Page.avatarAtDesk(look, step: $0) }
             return FlipBook(pages: pages, times: 1, still: pages[pages.count - 1], onlyPage: pages[pages.count - 1])
-        default:
-            // Poses for the other activities are the next step.
-            return FlipBook(pages: [], still: .avatar(look), onlyPage: .avatar(look))
         }
+        // An avatar moves by itself, so there are no pages to turn.
+        let page = Page.avatar(look, pose(for: activity))
+        return FlipBook(pages: [], still: page, onlyPage: page)
     }
 
     func book(for mood: Mood) -> FlipBook {
-        // Her faces for the moods are the next step. Until then she stays herself.
-        let pages = Array(repeating: Page.avatar(look), count: Mood.frameCount)
-        return FlipBook(pages: pages, still: .avatar(look), onlyPage: .avatar(look))
+        // Her faces for the moods come later. Until then she stays herself.
+        let pages = Array(repeating: Page.avatar(look, .hanging), count: Mood.frameCount)
+        return FlipBook(pages: pages, still: pages[0], onlyPage: pages[0])
+    }
+
+    private func pose(for activity: Activity) -> AvatarPose {
+        switch activity {
+        case .resting: .sleeping
+        case .walking: .walking
+        case .working: .working
+        case .breathing: .calm
+        case .drinking: .drinking(drink)
+        case .stretching: .stretching
+        case .scrolling: .scrolling
+        // Eating has no drawing of its own yet.
+        case .hangingOut, .eating, .studying: .hanging
+        }
     }
 }

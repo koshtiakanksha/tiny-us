@@ -78,7 +78,8 @@ Done when: you can save a thought in the dark without waking up properly.
   - Scrolling when Instagram or YouTube is open. The iPhone's Shortcuts app tells TinyUs, because a free account can't use Screen Time. She never counts it and never tells you to stop
   - Turning the crown always wins, for an hour
   - Everyone sets their own day next to their avatar, in "My day": bedtime, getting up, work days and hours, coffee, chai or tea
-  - Order: the poses on the Mac (done), then on the watch, then scrolling with the iPhone app
+  - Order: the poses on the Mac (done), then on the watch (done, movement still to be tried on a real walk), then scrolling with the iPhone app
+  - Until the maker is on the iPhone, everyone has the same day: bed at 11 pm, up at 7, work Monday to Friday from 9 to 5, coffee
 - Style: as close to Akanksha's stickers as we can get. Big shiny eyes, soft shading, flowing hair with strands, warm dark lines. The prototype's flat look is too plain
 - Touch and hold her on the watch to switch between stickers and avatar
 - Avatars move: they blink, breathe and sway a little, and their hair follows. Calm, never bouncy

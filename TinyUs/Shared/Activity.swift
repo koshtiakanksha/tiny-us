@@ -2,14 +2,17 @@
 //  Activity.swift
 //  Shared by the watch app and the watch face widget
 //
-//  The 6 things she can be doing, and how the choice is remembered.
+//  The things she can be doing, and how a choice is remembered.
 //
 
 import Foundation
 
-/// The raw value is both the word on screen and what gets saved.
+/// The raw value is both the word on screen and what gets saved. The order is
+/// the order of the crown.
 enum Activity: String, CaseIterable {
     case studying, walking, resting, eating, working, breathing
+    case hangingOut = "hanging out"
+    case drinking, stretching, scrolling
 }
 
 /// Remembers the chosen activity after the app closes.
@@ -22,6 +25,9 @@ struct ActivityStore {
     /// Runs only when the activity really changed.
     var onChange: () -> Void = {}
     private let key = "activity"
+    private let timeKey = "activityChosenAt"
+    /// Something you picked yourself wins over the clock for this long.
+    static let choiceLasts: TimeInterval = 3600
 
     init(defaults: UserDefaults? = nil, onChange: @escaping () -> Void = {}) {
         if let defaults { self.defaults = defaults }
@@ -32,7 +38,19 @@ struct ActivityStore {
         defaults.string(forKey: key).flatMap(Activity.init) ?? .resting
     }
 
-    func save(_ activity: Activity) {
+    /// What you picked yourself, if that was less than an hour ago.
+    func chosen(at now: Date = .now) -> Activity? {
+        #if DEBUG
+        // The button tests start with an activity and expect it to stay.
+        if defaults.bool(forKey: "keepsActivity") { return load() }
+        #endif
+        guard let time = defaults.object(forKey: timeKey) as? Date else { return nil }
+        let ago = now.timeIntervalSince(time)
+        return ago >= 0 && ago < Self.choiceLasts ? load() : nil
+    }
+
+    func save(_ activity: Activity, at now: Date = .now) {
+        defaults.set(now, forKey: timeKey)
         let isNew = defaults.string(forKey: key) != activity.rawValue
         defaults.set(activity.rawValue, forKey: key)
         if isNew { onChange() }
