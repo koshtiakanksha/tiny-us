@@ -85,4 +85,18 @@ final class TapTests: XCTestCase {
         XCTAssertTrue(app.buttons["Your tiny character"].waitForExistence(timeout: 10))
         XCTAssertFalse(hint.exists)
     }
+
+    func testBreathingStartsWithOneTapAndStopsWithOneTap() {
+        let her = open(startingWith: "breathing")
+        let app = XCUIApplication()
+        XCTAssertTrue(app.buttons["Breathe for 3 minutes"].exists)
+        XCTAssertTrue(app.buttons["Breathe for 5 minutes"].exists)
+        app.buttons["Breathe for 1 minute"].tap()
+        let line = app.buttons["breathe in"]
+        XCTAssertTrue(line.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["hold"].waitForExistence(timeout: 6))
+        app.buttons["hold"].tap()
+        XCTAssertTrue(her.waitForExistence(timeout: 3))
+        XCTAssertEqual(value(her), "breathing")
+    }
 }

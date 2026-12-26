@@ -3,7 +3,7 @@
 //  TinyUs Watch App
 //
 //  The whole app: her, and one small word. Tap for a mood. Turn the crown, or
-//  swipe up and down, for an activity.
+//  swipe up and down, for an activity. "Breathing" can also start a session.
 //
 
 import SwiftUI
@@ -18,6 +18,7 @@ struct ContentView: View {
     @State private var player: Player
     @State private var crown: Double
     @State private var showsHint: Bool
+    @State private var breathing = Breathing()
 
     private static let hintKey = "hasSeenCrownHint"
 
@@ -38,6 +39,38 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
+            Color.night
+                .ignoresSafeArea()
+            if breathing.phase == .idle {
+                home
+            } else {
+                BreathingView(breathing: breathing, page: player.stillPage, isAwake: isAwake)
+            }
+        }
+        .onChange(of: reduceMotion, initial: true) {
+            player.reduceMotion = reduceMotion
+        }
+        .onChange(of: isAwake, initial: true) {
+            if isAwake, breathing.phase == .idle { player.playActivity() } else { player.stop() }
+        }
+        .onChange(of: scenePhase) {
+            switch scenePhase {
+            case .background: breathing.left()
+            case .active: breathing.cameBack()
+            default: break
+            }
+        }
+        .task(id: isAwake) {
+            // The hint leaves by itself, once it has really been on screen.
+            guard isAwake, showsHint else { return }
+            guard (try? await Task.sleep(for: .seconds(6))) != nil else { return }
+            hideHint()
+        }
+    }
+
+    private var home: some View {
+        ZStack {
+            // Fills the whole screen, so she can use all of it too.
             Color.night
                 .ignoresSafeArea()
             // Wrist down: nobody else should see her, or what she is doing.
@@ -65,18 +98,6 @@ struct ContentView: View {
             player.turn(to: new)
             hideHint()
         }
-        .onChange(of: reduceMotion, initial: true) {
-            player.reduceMotion = reduceMotion
-        }
-        .onChange(of: isAwake, initial: true) {
-            if isAwake { player.playActivity() } else { player.stop() }
-        }
-        .task(id: isAwake) {
-            // The hint leaves by itself, once it has really been on screen.
-            guard isAwake, showsHint else { return }
-            guard (try? await Task.sleep(for: .seconds(6))) != nil else { return }
-            hideHint()
-        }
     }
 
     private var bubble: some View {
@@ -97,14 +118,48 @@ struct ContentView: View {
             .accessibilityAction(named: "Previous activity") { step(by: -1) }
     }
 
-    private var word: some View {
-        Text(showsHint ? "Turn the crown" : player.activity.rawValue)
-            .font(.system(size: 13, weight: .medium, design: .rounded))
-            .foregroundStyle(Color.softText)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 3)
-            .background(Color.night, in: Capsule())
-            .allowsHitTesting(false)
+    @ViewBuilder private var word: some View {
+        if player.activity == .breathing, !showsHint {
+            minutes
+        } else {
+            Text(showsHint ? "Turn the crown" : player.activity.rawValue)
+                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .foregroundStyle(Color.softText)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 3)
+                .background(Color.night, in: Capsule())
+                .allowsHitTesting(false)
+        }
+    }
+
+    /// "breathe 1m 3m 5m". One tap on a number starts breathing together.
+    private var minutes: some View {
+        HStack(spacing: 0) {
+            Text("breathe")
+                .padding(.trailing, 3)
+            ForEach([1, 3, 5], id: \.self) { count in
+                Button {
+                    player.stop()
+                    withAnimation(.easeInOut(duration: 0.5)) { breathing.start(BoxBreath(minutes: count)) }
+                } label: {
+                    Text("\(count)m")
+                        .frame(width: 26, height: 26)
+                        .background(Color.bubble, in: Circle())
+                        // Easier to hit than it looks.
+                        .frame(width: 30, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(count == 1 ? "Breathe for 1 minute" : "Breathe for \(count) minutes")
+            }
+        }
+        .font(.system(size: 13, weight: .medium, design: .rounded))
+        .foregroundStyle(Color.softText)
+        .fixedSize()
+        .padding(.leading, 10)
+        .padding(.trailing, 2)
+        .background { Capsule().fill(Color.night).frame(height: 30) }
+        .padding(.bottom, 2)
     }
 
     /// A swipe moves the crown's own value, so the two always agree.
