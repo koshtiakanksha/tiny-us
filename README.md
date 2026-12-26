@@ -1,5 +1,7 @@
 # Tiny Us
 
+<img src="TinyUs/TinyUs/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="120" alt="The Tiny Us logo: a smiling cartoon face with long dark hair">
+
 A tiny version of you, or of your partner, living in an Apple Watch. Raise your wrist and see a small character doing what that person is really doing: studying, walking, resting. Lower your wrist and it is gone.
 
 It is meant to be calm and kind: no sound by default, no streaks, no points, no ads.
@@ -9,7 +11,7 @@ It is meant to be calm and kind: no sound by default, no streaks, no points, no 
 I'm building this one small step at a time, and learning Swift along the way.
 
 - **Now:** it runs on a real Apple Watch. The character lives in her bubble. Turn the crown or swipe to pick what she is doing, or tap her for one of 8 moods. She hides when the wrist is down. Some activities use stand-in drawings. The iPhone app is nearly empty
-- **Next:** an app logo, then a watch face widget
+- **Next:** a watch face widget
 - **Later:** calm breathing, a study timer, sleep, talking to her, an avatar maker, and sharing with a partner
 
 The full plan is in [docs/PLAN.md](docs/PLAN.md).
