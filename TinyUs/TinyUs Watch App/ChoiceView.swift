@@ -48,14 +48,18 @@ struct ChoiceView: View {
         .padding(.top, 6)
         .padding(.bottom, 12)
         .ignoresSafeArea(edges: .bottom)
-        .overlay(alignment: .topLeading) { back }
+        .overlay(alignment: .topLeading) { BackButton(action: goBack) }
     }
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 26) }
+}
 
-    /// In the empty corner next to the clock.
-    private var back: some View {
-        Button(action: goBack) {
+/// Sits in the empty corner next to the clock.
+struct BackButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
             Image(systemName: "chevron.left")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Color.softText)

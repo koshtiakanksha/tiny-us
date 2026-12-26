@@ -39,7 +39,7 @@ Three helpers, built one at a time. Tap "breathe", then pick one from big button
    - "Dizzy? Stop and breathe normally." No heart rate numbers, scores or streaks
    - Arm down: Apple's mindfulness session keeps it going, and only a dim line shows
 2. A long, slow breath out: in 4, out 8, no holds. The line goes up on breathe in and takes the long way round on breathe out
-3. 5-4-3-2-1: things you can see, touch, hear, smell and taste
+3. 5-4-3-2-1: things you can see, touch, hear, smell and taste. One line per screen, tap when ready, no timer. It waits if the wrist goes down for up to 3 minutes
 
 Done when: you can follow it with your eyes closed.
 

@@ -112,6 +112,32 @@ final class TapTests: XCTestCase {
         }
     }
 
+    func testFiveFourThreeTwoOne() {
+        let her = open(startingWith: "breathing")
+        let app = XCUIApplication()
+        func begin() {
+            app.buttons["Breathe with her"].tap()
+            XCTAssertTrue(app.buttons["5-4-3-2-1"].waitForExistence(timeout: 3))
+            XCTAssertGreaterThanOrEqual(app.buttons["5-4-3-2-1"].frame.height, 40)
+            app.buttons["5-4-3-2-1"].tap()
+        }
+
+        begin()
+        for line in ["5 things you can see", "4 things you can touch", "3 things you can hear", "2 things you can smell", "1 thing you can taste"] {
+            XCTAssertTrue(app.buttons[line].waitForExistence(timeout: 3), line)
+            app.buttons[line].tap()
+        }
+        XCTAssertTrue(app.buttons["You're right here. So am I."].waitForExistence(timeout: 3))
+        // It leaves by itself.
+        XCTAssertTrue(her.waitForExistence(timeout: 12))
+
+        // And stopping early is fine.
+        begin()
+        app.buttons["5 things you can see"].tap()
+        app.buttons["Back"].tap()
+        XCTAssertTrue(her.waitForExistence(timeout: 3))
+    }
+
     func testChangingYourMindGoesBackOneStepAtATime() {
         let her = open(startingWith: "breathing")
         let app = XCUIApplication()

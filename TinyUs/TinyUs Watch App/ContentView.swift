@@ -21,6 +21,9 @@ struct ContentView: View {
     @State private var breathing = Breathing()
     /// The question on screen before breathing starts, if any.
     @State private var question: Question?
+    /// 5-4-3-2-1, while it is open.
+    @State private var grounding: Grounding?
+    @State private var wristWentDown: Date?
 
     private enum Question {
         case which
@@ -50,6 +53,14 @@ struct ContentView: View {
                 .ignoresSafeArea()
             if breathing.phase != .idle {
                 BreathingView(breathing: breathing, page: player.stillPage, isAwake: isAwake)
+            } else if let open = grounding {
+                GroundingView(
+                    grounding: Binding { grounding ?? open } set: { grounding = $0 },
+                    page: StickerCharacter().book(for: .walking).still,
+                    isAwake: isAwake
+                ) {
+                    withAnimation(.easeInOut(duration: 0.5)) { grounding = nil }
+                }
             } else if let question, isAwake {
                 choices(for: question)
             } else {
@@ -62,7 +73,14 @@ struct ContentView: View {
         .onChange(of: isAwake, initial: true) {
             // Wrist down while choosing: start fresh next time.
             if !isAwake { question = nil }
-            if isAwake, breathing.phase == .idle { player.playActivity() } else { player.stop() }
+            // 5-4-3-2-1 waits where you were, but not for ever.
+            if isAwake {
+                if let wristWentDown, Date.now.timeIntervalSince(wristWentDown) > 180 { grounding = nil }
+                wristWentDown = nil
+            } else if wristWentDown == nil {
+                wristWentDown = .now
+            }
+            if isAwake, breathing.phase == .idle, grounding == nil { player.playActivity() } else { player.stop() }
         }
         .onChange(of: scenePhase) {
             switch scenePhase {
@@ -148,7 +166,14 @@ struct ContentView: View {
         case .which:
             ChoiceView(choices: Breath.Pattern.allCases.map { pattern in
                 Choice(title: pattern.name, hint: pattern.hint) { ask(.howLong(pattern)) }
-            }) { ask(nil) }
+            } + [
+                Choice(title: "5-4-3-2-1", hint: "notice what's around you") {
+                    withAnimation(.easeInOut(duration: 0.5)) {
+                        self.question = nil
+                        grounding = Grounding()
+                    }
+                },
+            ]) { ask(nil) }
         case .howLong(let pattern):
             ChoiceView(choices: [1, 3, 5].map { minutes in
                 Choice(title: minutes == 1 ? "1 minute" : "\(minutes) minutes") {
