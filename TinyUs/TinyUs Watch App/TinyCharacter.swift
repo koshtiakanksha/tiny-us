@@ -3,7 +3,7 @@
 //  TinyUs Watch App
 //
 //  A character is anything that can give a flip book for an activity or a mood.
-//  Stickers are the first kind. Avatars will be the second, in Stage 2.
+//  Stickers are the first kind. Avatars will be the second, in Stage 6.
 //
 
 /// One page of a flip book: what to draw at one moment.
