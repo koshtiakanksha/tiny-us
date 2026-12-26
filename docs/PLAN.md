@@ -71,7 +71,14 @@ Done when: you can save a thought in the dark without waking up properly.
 
 ## Stage 5: make your own avatar
 - Built on the iPhone, shown on the watch. The drawings are in prototype/avatar.js, and prototype/avatar-parts.html shows them all. They replace the flat ones in prototype/avatar-maker.html
-- Steps: 1 style test (done), 2 all the parts (done), 3 on the watch: 3a she moves on the watch (done), 3b the 8 moods, 3c the activities and the watch face, 4 the maker on the iPhone
+- Steps: 1 style test (done), 2 all the parts (done), 3 on the watch: 3a she moves on the watch (done), 3b she does what you do (below), 3c the watch face, 3d the 8 moods, 4 the maker on the iPhone
+- She does what you do:
+  - By the clock: sleeping, a morning drink for an hour after getting up, working or studying in work hours
+  - By the watch's motion sensor: walking when you walk, stretching when you get up after about an hour of sitting. This can be a few minutes late
+  - Scrolling when Instagram or YouTube is open. The iPhone's Shortcuts app tells TinyUs, because a free account can't use Screen Time. She never counts it and never tells you to stop
+  - Turning the crown always wins, for an hour
+  - Everyone sets their own day next to their avatar, in "My day": bedtime, getting up, work days and hours, coffee, chai or tea
+  - Order: the poses on the Mac (done), then on the watch, then scrolling with the iPhone app
 - Style: as close to Akanksha's stickers as we can get. Big shiny eyes, soft shading, flowing hair with strands, warm dark lines. The prototype's flat look is too plain
 - Touch and hold her on the watch to switch between stickers and avatar
 - Avatars move: they blink, breathe and sway a little, and their hair follows. Calm, never bouncy

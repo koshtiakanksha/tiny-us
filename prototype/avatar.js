@@ -277,12 +277,95 @@ const START={
  male:{body:'male',skin:1,hair:'quiff',hairColour:1,eyeColour:0,brows:'thick',lashes:'soft',lips:'natural',beard:'stubble',hat:'none',glasses:'none',earrings:'none',top:'hoodie',clothColour:3},
 }
 
-function draw(c,look,time){
- const a={...START[look.body||'female'],...look,lashes:look.lashes==='long'},body=BODY[a.body],hat=HAT[a.hat],style=hat.hidesHair?hat:HAIR[a.hair],iris=COLOURS.eyeColour[1][a.eyeColour]
+// ---------- what she is doing. Drawn once, for every avatar ----------
+// place: moves and sizes the whole figure. behind: behind everything. arms: between hair and body. front: over everything.
+// eyes: open, down or shut. bare: no glasses or hat (a scarf or turban stays on).
+const DRINKS={coffee:{name:'Coffee'},chai:{name:'Chai'},tea:{name:'Tea'}}
+const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
+// Goes up, stays, comes down, rests. Returns 0 to 1
+const lift=(t,up,stay,down,rest)=>{t%=up+stay+down+rest;return t<up?ease(t/up):t<up+stay?1:t<up+stay+down?1-ease((t-up-stay)/down):0}
+function forearm({line,smooth,cloth,clothDark,clothLight},pts,w=34){
+ const s=smooth(pts),path=(a,b)=>{const d=new Path2D();s.slice(a,b).forEach((q,i)=>i?d.lineTo(...q):d.moveTo(...q));return d},n=s.length
+ const all=path(0,n),cuff=path(n-4,n)
+ line(all,LINE,w+4.6);line(all,cloth,w);line(all,clothLight,w*.4,.35);line(cuff,clothDark,w+1,.45);line(cuff,cloth,w-3)
+}
+function hand({c,line,fill,skin,skinDark},x,y,turn=0,size=1,flip=1){
+ c.save();c.translate(x,y);c.rotate(turn);c.scale(size*flip,size)
+ const d='M-13 9C-17-2 -14-13 -5-15C3-18 13-14 14-4C15 5 11 14 1 15C-6 16 -11 14 -13 9Z';line(d,LINE,4.4);fill(d,skin);line('M-5-14Q-3-7 -5-2M3-15Q5-8 3-3M10-11Q11-6 9-2',skinDark,1.6,.8);c.restore()
+}
+function steam({line},x,y,t,al=1){for(let i=0;i<3;i++){const u=(t*.28+i/3)%1,a=x-10+i*10,b=y-u*34;line(`M${a} ${b}q${5*Math.sin(t+i)}-7 0-13q${-5*Math.sin(t+i)}-6 0-11`,'#e9dfd8',3.4,al*.34*Math.sin(u*Math.PI))}}
+const cut=(c,y=306)=>{const d=new Path2D();d.rect(-100,-200,520,200+y);c.clip(d)}   // poses end in the same flat line as the body
+const POSE={
+ hanging:{name:'Hanging out'},
+ sleeping:{name:'Sleeping',eyes:'shut',mouth:'asleep',bare:1,slow:.6,
+  place(c){c.translate(160,190);c.rotate(-.2);c.scale(.9,.9);c.translate(-172,-178)},
+  behind({blob,line,fill,glow,within}){const d=blob([[40,110],[30,190],[34,262],[110,282],[230,276],[318,250],[322,170],[304,96],[200,82],[96,88],[40,110]],0);line(d,LINE,4.4);fill(d,'#cfc4d2');within(d,()=>{glow(110,130,90,'#ffffff','44');glow(290,240,80,'#6b5f78','77');line('M52 120Q70 132 74 150M306 112Q288 126 284 142M50 250Q72 240 80 226',"#8d8199",2,.6)})},
+  front(k){const {blob,line,fill,glow,within,t}=k,b=Math.sin(t*.7)*1.6
+   const d=blob([[-30,250],[30,238+b],[96,232+b],[150,240+b],[200,232+b],[262,236+b],[330,226],[400,250],[400,420],[-60,420],[-30,250]],0);line(d,LINE,4.4);fill(d,'#66658c')
+   within(d,()=>{glow(110,262,80,'#a6a4cf','66');line(`M-30 266Q30 ${254+b} 96 ${249+b}T200 ${249+b}T330 243`,'#a6a4cf',9,.5);line('M60 300Q90 276 84 262M230 304Q214 280 224 262M150 306Q160 290 154 276','#3f3e5e',2.2,.6)})
+   hand(k,112,238+b,-.1,.95);hand(k,226,235+b,.15,.95,-1)},
+  after({c,line,t}){for(let i=0;i<3;i++){const u=(t*.16+i/3)%1,z=6+u*8,x=252+u*34+Math.sin(u*6+i)*4,y=74-u*58;c.save();c.translate(x,y);line(`M${-z/2} ${-z/2}h${z}l${-z} ${z}h${z}`,'#cfc4e6',2.6,.75*Math.sin(u*Math.PI));c.restore()}}},
+ drinking:{name:'Morning drink',bare:0,
+  eyes:({sip})=>sip>.55?'shut':'down',
+  front(k,a){const {c,line,fill,glow,within,P,t,sip}=k,y=262-sip*58,tilt=-sip*.22
+   c.save();cut(c)
+   if(sip<.9)steam(k,186,y-26,t,1-sip)
+   c.translate(186,y);c.rotate(tilt);c.translate(-186,-y)
+   if(a.drink==='chai'){const g=P(`M160 ${y-26}H212L206 ${y+30}Q186 ${y+36} 166 ${y+30}Z`);line(g,LINE,4.6);fill(g,'#b98352');within(g,()=>{fill(`M150 ${y-30}H220V${y-17}H150Z`,'#e8dccf');glow(174,y+4,26,'#e2b27c','88');line(`M168 ${y-20}L172 ${y+26}`,'#fff',4,.25)});line(`M160 ${y-26}H212`,'#efe6dc',2,.8)}
+   else{const m=P(`M156 ${y-26}Q186 ${y-32} 216 ${y-26}L212 ${y+24}Q208 ${y+34} 186 ${y+34}Q164 ${y+34} 160 ${y+24}Z`);line(m,LINE,4.6);fill(m,'#d9cdbf');within(m,()=>{glow(172,y-8,32,'#ffffff','66');glow(214,y+22,30,'#8a7565','88')});const o=new Path2D();o.ellipse(186,y-26,28,4.6,0,0,7);fill(o,a.drink==='tea'?'#a9793f':'#4a2f25');line(o,LINE,1.8)
+    if(a.drink==='tea'){line(`M206 ${y-24}Q216 ${y-14} 211 ${y-2}`,'#f3ebe0',1.6);line(`M206 ${y-2}h10v11h-10Z`,LINE,3);fill(`M206 ${y-2}h10v11h-10Z`,'#8fa58b')}else line(`M186 ${y+13}C176 ${y+5} 178 ${y-3} 186 ${y+2}C194 ${y-3} 196 ${y+5} 186 ${y+13}Z`,'#b98f8f',2.4,.9)}
+   c.translate(186,y);c.rotate(-tilt);c.translate(-186,-y)
+   forearm(k,[[84,346],[108,y+52],[146,y+18]]);forearm(k,[[286,346],[262,y+52],[226,y+18]])
+   hand(k,157,y+8,.35);hand(k,214,y+8,-.35,1,-1);c.restore()}},
+ walking:{name:'Walking',full:1,
+  place(c,k){c.translate(160,8+Math.abs(Math.cos(k.step))*-3.5);c.scale(.83,.83);c.translate(-178,-6)},
+  ground({c,line,fill,t}){const o=new Path2D();o.ellipse(164,306,62,8,0,0,7);fill(o,'#00000040');for(let i=0;i<5;i++){const x=((i*83-t*46)%415+415)%415-45,h=7+i%3*4;line(`M${x} 312q-3 ${-h} -7 ${-h-1}M${x} 312q0 ${-h} 2 ${-h-5}M${x} 312q4 ${-h+1} 9 ${-h+1}`,'#6f8570',2.6,.75)}}},
+ stretching:{name:'Stretching',eyes:'shut',mouth:({reach})=>reach>.6?'yawn':'smile',
+  place(c,k){c.translate(160,314);c.rotate(Math.sin(k.t*.9)*.05*k.reach);c.scale(.86,.86*(1+k.reach*.03));c.translate(-180,-306)},
+  arms(k){const u=k.reach,X=(a,b)=>a+(b-a)*u
+   forearm(k,[[112,276],[X(62,58),X(218,190)],[X(74,70),X(150,92)],[X(122,150),X(78,12)]],34);forearm(k,[[250,276],[X(298,304),X(214,186)],[X(288,282),X(146,88)],[X(238,204),X(76,10)]],34)
+   hand(k,X(128,164),X(64,-6),.5,1.15);hand(k,X(232,190),X(62,-7),-.5,1.15,-1)}},
+ working:{name:'Working',eyes:'down',
+  front(k,a){const {c,line,fill,glow,within,P,t,clothDark}=k;c.save();cut(c)
+   glow(186,196,80,'#bcd0ea','30')
+   const tap=i=>Math.max(0,Math.sin(t*9+i*2.4))*2.4*(Math.sin(t*.9+i)>-.4?1:0)
+   forearm(k,[[62,330],[88,282+tap(0)],[120,272+tap(0)]]);forearm(k,[[304,330],[284,282+tap(1)],[252,272+tap(1)]])
+   const desk=P('M-20 290H360V320H-20Z');fill(desk,'#5b4037');line('M-20 290H360',LINE,3)
+   const l=P('M112 228Q112 220 120 220H252Q260 220 260 228L266 292H106Z');line(l,LINE,4.6);fill(l,'#8d8f9d');within(l,()=>{glow(140,232,70,'#c9ccd8','88');glow(256,290,60,'#5a5c6b','88')});line('M186 266C172 256 174 245 186 251C198 245 200 256 186 266Z','#d9d0dc',2.6,.9)
+   line('M98 294H274',LINE,8);line('M98 294H274','#a5a7b4',4);c.restore()}},
+ scrolling:{name:'Scrolling',eyes:'down',
+  front(k){const {c,line,fill,glow,within,t}=k;c.save();cut(c)
+   glow(196,186,70,'#bcd0ea','38')
+   forearm(k,[[70,346],[74,276],[104,222]]);hand(k,112,202,.35,1.08)
+   forearm(k,[[300,346],[268,300],[228,284]])
+   c.save();c.translate(212,250);c.rotate(-.16);const f=new Path2D();f.roundRect(-23,-40,46,82,9);line(f,LINE,4.6);fill(f,'#5d6275');within(f,()=>{glow(-10,-26,46,'#9aa0b8','88')});const e=new Path2D();e.roundRect(-18,-35,17,17,5);fill(e,'#3b3e4d');for(const [x,y] of [[-13.5,-30.5],[-6,-23]]){const o=new Path2D();o.arc(x,y,2.6,0,7);fill(o,'#8b90a6')}c.restore()
+   hand(k,232,274,-.5,1.05,-1)
+   const swipe=t*1.1%1,u=swipe<.4?ease(swipe/.4):1-ease((swipe-.4)/.6);line(`M196 ${268-u*13}L183 ${257-u*13}`,LINE,13.5);line(`M196 ${268-u*13}L183 ${257-u*13}`,k.skin,9.5);c.restore()},
+  after({c,line,fill,t}){const u=t*.22%1,x=262+Math.sin(u*7)*6,y=216-u*70,d=`M${x} ${y+9}C${x-14} ${y-1} ${x-9} ${y-11} ${x} ${y-4}C${x+9} ${y-11} ${x+14} ${y-1} ${x} ${y+9}Z`;c.save();c.globalAlpha=.8*Math.sin(u*Math.PI);fill(d,'#b98f8f');c.restore()}},
+}
+const TROUSERS='#4b4f66',SHOES='#d8cdc0'
+// Legs and swinging arms, seen a little from the side
+function legs(k){const {c,line,fill,step}=k
+ const hips='M144 262Q142 288 150 296H212Q220 288 216 262Z'
+ for(const [x,o] of [[197,Math.PI],[165,0]]){
+  const a=Math.sin(step+o),up=Math.max(0,Math.cos(step+o))*13,fx=x+a*25,fy=344-up,kx=x+a*13+up*.7,far=o>0
+  const tone=far?mix(TROUSERS,'#1d191b',.28):TROUSERS,d=`M${x} 284Q${kx} 312 ${fx-3} ${fy-8}`
+  line(d,LINE,36);line(d,tone,31)
+  c.save();c.translate(fx+4,fy+2);c.rotate(-a*.22+up*.022);const s='M-19 8Q-21-9 -5-11Q16-9 23 2Q26 9 19 9H-17Z';line(s,LINE,4.4);fill(s,far?mix(SHOES,'#1d191b',.22):SHOES);line('M-17 5H22','#8a7c70',2,.7);c.restore()}
+ line(hips,LINE,4.4);fill(hips,TROUSERS)
+}
+function swing(k,side){const a=Math.sin(k.step+(side<0?Math.PI:0)),x=side<0?134:226,hx=x+side*9+a*20,hy=300-Math.abs(a)*5
+ hand(k,hx+a*5,hy+9,-a*.4,.78,side<0?1:-1);forearm(k,[[x,254],[x+side*9+a*4,276],[hx,hy]],25)}
+
+function draw(c,look,time,doing='hanging'){
+ const pose=POSE[doing],a={drink:'coffee',...START[look.body||'female'],...look,lashes:look.lashes==='long'}
+ if(pose.bare){a.glasses='none';if(!HAT[a.hat].hidesHair)a.hat='none'}
+ const body=BODY[a.body],hat=HAT[a.hat],style=hat.hidesHair?hat:HAIR[a.hair],iris=COLOURS.eyeColour[1][a.eyeColour]
  const [skin,skinDark,blush]=skinTones(COLOURS.skin[1][a.skin]),[hair,hairDark,hairLight]=hairTones(COLOURS.hairColour[1][a.hairColour]),[cloth,clothDark,clothLight]=clothTones(COLOURS.clothColour[1][a.clothColour])
  // A scarf or turban is a lighter shade of the clothes, so the two don't melt together
  const [scarf,scarfDark,scarfLight]=clothTones(mix(COLOURS.clothColour[1][a.clothColour],'#efe2d2',.3))
- const t=time+(a.seed||0)*1.7, slow=Math.sin(t*1.15), sway=Math.sin(t*.8)
+ const t=time+(a.seed||0)*1.7, slow=Math.sin(t*1.15*(pose.slow||1)), sway=Math.sin(t*.8)*(pose.slow?.35:1)
+ const step=t*5.2, sip=lift(t,1.1,1.5,1.1,2.6), reach=lift(t,1.4,2.2,1.4,1.2)
  const late=y=>Math.sin(t*.8-.5-(y-60)/170)               // hair follows the head a moment later
  const warp=([x,y])=>{const k=Math.max(0,(y-70)/230);return[x+late(y)*7*k*k**.3,y]}
  const P=d=>new Path2D(d)
@@ -312,15 +395,19 @@ function draw(c,look,time){
  }
  const blob=(pts,move=1)=>{const d=new Path2D();smooth(move?pts.map(warp):pts).forEach((q,i)=>i?d.lineTo(...q):d.moveTo(...q));d.closePath();return d}
  const mass=pts=>{const d=blob(pts);line(d,'#120d0e',2,.6);fill(d,hairDark)}
- const k={c,P,fill,line,glow,within,smooth,lock,blob,mass,warp,late,sway,skin,skinDark,hair,hairDark,hairLight,cloth,clothDark,clothLight,scarf,scarfDark,scarfLight}
- c.clearRect(0,0,320,320);c.save()
+ const k={c,t,step,sip,reach,P,fill,line,glow,within,smooth,lock,blob,mass,warp,late,sway,skin,skinDark,hair,hairDark,hairLight,cloth,clothDark,clothLight,scarf,scarfDark,scarfLight}
+ const ask=v=>typeof v==='function'?v(k):v,eyes=ask(pose.eyes)||'open',mouth=ask(pose.mouth)||'smile'
+ c.clearRect(0,0,320,320);c.save();pose.ground?.(k);pose.place?.(c,k);pose.behind?.(k)
  const headMove=()=>{c.translate(183,214);c.rotate(sway*.022);c.translate(-183,-214+slow*1.1)}
  const under=()=>{if(hat.front&&!hat.hidesHair)c.clip(P(HATLINE))}
  const withHead=f=>{if(!f)return;c.save();headMove();under();f(k);c.restore()}
  withHead(style.back)
+ pose.arms?.(k)
+ if(pose.full){legs(k);swing(k,1)}
 
  // body
  c.save();c.translate(180,306);c.scale((1+slow*.004)*body.wide,1+slow*.009);c.translate(-180,-306)
+ if(pose.full){c.translate(180,238);c.scale(.66,.74);c.translate(-180,-238)}   // a small body under a big head
  const top=TOP[a.top];top.behind?.(k)
  const neck=P('M166 200C168 226 167 236 160 244C176 262 206 258 218 238C204 232 201 222 201 200Z');line(neck,LINE,4);fill(neck,skin)
  within(neck,()=>{c.globalAlpha=.75;fill('M150 190H220V222Q186 238 150 224Z',skinDark)})
@@ -333,6 +420,7 @@ function draw(c,look,time){
  })
  top.over?.(k)
  c.restore()
+ if(pose.full)swing(k,-1)
  withHead(style.over)
 
  // head
@@ -350,10 +438,11 @@ function draw(c,look,time){
  })
  c.save();if(a.beard==='full'){c.translate(183,150);c.scale(body.jaw,1.01);c.translate(-183,-150)}BEARD[a.beard].on?.(k);c.restore()
  // eyes. The whole eye squashes towards its lower edge to blink
- const beat=(t%4.3)/4.3*4.3,close=beat<.2?Math.sin(beat/.2*Math.PI):0
+ const beat=(t%4.3)/4.3*4.3,blink=beat<.2?Math.sin(beat/.2*Math.PI):0,close=eyes==='shut'?1:eyes==='down'?Math.max(blink,.3):blink,look2=eyes==='down'?6:0
  const eye=(shape,lid,wing,ix,iy,hx,hy,by,shut)=>{
   if(close>.7){line(shut[0],LINE,4);if(a.lashes)line(shut[1],LINE,1.7);return}
   c.save();c.translate(0,by);c.scale(1,1-close*.9);c.translate(0,-by)
+  iy+=look2;hy+=look2
   const d=P(shape);fill(d,'#f6efeb')
   within(d,()=>{
    const o=new Path2D();o.ellipse(ix,iy,17.5,19,0,0,7);const g=c.createLinearGradient(0,iy-17,0,iy+17);g.addColorStop(0,'#1d100e');g.addColorStop(.42,mix(iris,'#1d100e',.62));g.addColorStop(1,mix(iris,'#ffd9a8',.16));fill(o,g);line(o,'#1d100e',2)
@@ -373,10 +462,29 @@ function draw(c,look,time){
  line('M184 166Q188 169 191 165',skinDark,2.4)
  // mouth
  const lip=LIPS[a.lips].colour;if(lip){fill('M173 183Q181 177.500 187 181Q193 176 202 178.500Q196 191 187.500 192Q178 191 173 183Z',lip);line('M181 188Q188 190 194 186','#fff',1.6,.25)}
- else fill('M176 185Q189 190 200 181Q194 191 187 191Q180 191 176 185Z',blush+'99');line('M174 183Q188 189 201 179',LINE,2.4);if(a.beard!=='full')line('M173.500 183h.1M201.500 178.500h.1',LINE,4)
+ else fill('M176 185Q189 190 200 181Q194 191 187 191Q180 191 176 185Z',blush+'99') 
+ if(mouth==='yawn'){const o=new Path2D();o.ellipse(188,187,8.5,10.5,-.15,0,7);fill(o,'#6b2f30');line(o,LINE,2.4);within(o,()=>{const g=new Path2D();g.ellipse(188,196,7,5,0,0,7);fill(g,'#c77a78')})}
+ else if(mouth==='asleep')line('M180 184Q188 188 196 182',LINE,2.4)
+ else{line('M174 183Q188 189 201 179',LINE,2.4);if(a.beard!=='full')line('M173.500 183h.1M201.500 178.500h.1',LINE,4)}
  if(ear)for(const [x,y] of [[107,187],[251,175]])EARRINGS[a.earrings].on?.(k,x,y)
  GLASSES[a.glasses].on?.(k)
  c.save();under();style.front?.(k);c.restore()
  if(!hat.hidesHair)hat.front?.(k)
- c.restore();c.restore()
+ c.restore()
+ pose.front?.(k,a);pose.after?.(k,a)
+ c.restore()
+}
+
+// ---------- my day. Everyone sets their own. Times are minutes after midnight, days are 0 (Sunday) to 6 ----------
+const DAY={sleep:23*60,wake:7*60,works:true,workDays:[1,2,3,4,5],from:9*60,to:17*60,drink:'coffee'}
+const DRINK_TIME=60   // how long the morning drink lasts
+const inside=(now,from,to)=>from===to?false:from<to?now>=from&&now<to:now>=from||now<to   // also works past midnight
+// What she does by the clock. Walking, stretching and scrolling come from sensors, and win over this.
+function doingAt(day,weekday,now){
+ if(inside(now,day.sleep,day.wake))return'sleeping'
+ if(inside(now,day.wake,(day.wake+DRINK_TIME)%1440))return'drinking'
+ // Work that runs past midnight belongs to the day it started
+ const started=day.from>day.to&&now<day.to?(weekday+6)%7:weekday
+ if(day.works&&day.workDays.includes(started)&&inside(now,day.from,day.to))return'working'
+ return'hanging'
 }
