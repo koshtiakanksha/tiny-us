@@ -80,7 +80,8 @@ nonisolated final class AvatarPen {
     // MARK: Moving
 
     /// Her steps, and how high the cup and the arms are, from 0 to 1.
-    var step: Double { time * 5.2 }
+    static let pace = 5.2
+    var step: Double { time * Self.pace }
     var sip: Double { Self.lift(time, 1.1, 1.5, 1.1, 2.6) }
     var reach: Double { Self.lift(time, 1.4, 2.2, 1.4, 1.2) }
 

@@ -19,7 +19,8 @@ final class AvatarStage {
 
     /// Pictures a second. Enough for a slow sway, and kind to the battery: one
     /// picture takes a Series 11 about 30 ms.
-    nonisolated static let pace = 10.0
+    /// Walking is quicker, so it needs more to look smooth.
+    private var pace: Double { scene.pose == .walking ? 15 : 10 }
     nonisolated static let pixels = 360
 
     /// Views that show the same thing share one stage, so it is only drawn once.
@@ -71,7 +72,7 @@ final class AvatarStage {
         let began = clock.now, from = time
         var next = began
         while !Task.isCancelled {
-            next += .seconds(1 / Self.pace)
+            next += .seconds(1 / pace)
             // After a slow picture, skip ahead instead of hurrying to catch up.
             if next < clock.now { next = clock.now }
             guard (try? await clock.sleep(until: next)) != nil else { return }

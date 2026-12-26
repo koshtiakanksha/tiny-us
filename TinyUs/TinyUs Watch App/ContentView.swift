@@ -33,6 +33,7 @@ struct ContentView: View {
     /// A thought from the night that she is showing now.
     @State private var remembered: NightThought?
     @State private var motion = MotionSense()
+    @State private var phone = PhoneLink()
     @AppStorage("usesStickers") private var usesStickers = false
 
     private enum Question {
@@ -121,6 +122,7 @@ struct ContentView: View {
         }
         .task(id: isAwake) { await followTheDay() }
         .onChange(of: motion.movement) { follow() }
+        .onChange(of: phone.news) { follow() }
         .task(id: isAwake) {
             // The hint leaves by itself, once it has really been on screen.
             guard isAwake, showsHint else { return }
@@ -261,6 +263,7 @@ struct ContentView: View {
     private func followTheDay() async {
         guard isAwake else { return motion.stop() }
         motion.start()
+        phone.start()
         while !Task.isCancelled {
             motion.update()
             follow()
@@ -272,7 +275,7 @@ struct ContentView: View {
         // Not in the middle of something you do together.
         guard isAwake, breathing.phase == .idle, study.phase == .idle, grounding == nil, question == nil, !isSleeping else { return }
         withAnimation(.easeInOut(duration: 0.5)) {
-            player.follow(MyDay.load().activity(at: .now, moving: motion.movement))
+            player.follow(MyDay.load().activity(at: .now, moving: motion.movement, phone: phone.news))
         }
         // The crown has to know where she is now.
         crown = Double(Activity.allCases.firstIndex(of: player.activity)!)

@@ -58,7 +58,7 @@ nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
             drawPillow(p)
         case .walking:
             drawGround(p)
-            place(p, 160, 8 - abs(cos(p.step)) * 3.5, 0.83, 0.83, from: 178, 6)
+            place(p, 160, 8 - (1 - cos(p.step * 2)) * 1.6, 0.83, 0.83, from: 178, 6)
         case .stretching:
             place(p, 160, 314, turn: sin(p.time * 0.9) * 0.05 * p.reach, 0.86, 0.86 * (1 + p.reach * 0.03), from: 180, 306)
         default: break
@@ -248,7 +248,7 @@ nonisolated private func drawDrink(_ drink: Drink, _ p: AvatarPen) {
 nonisolated private func drawGround(_ p: AvatarPen) {
     p.fill(p.oval(164, 306, 62, 8), 0x000000, 0.25)
     for i in 0..<5 {
-        let along = (Double(i) * 83 - p.time * 46).truncatingRemainder(dividingBy: 415)
+        let along = (Double(i) * 83 - p.time * Gait.ground).truncatingRemainder(dividingBy: 415)
         let x = (along + 415).truncatingRemainder(dividingBy: 415) - 45, h = Double(7 + i % 3 * 4)
         p.line(p.arc(x, 312, x - 3, 312 - h, x - 7, 311 - h), 0x6f8570, 2.6, 0.75)
         p.line(p.arc(x, 312, x, 312 - h, x + 2, 307 - h), 0x6f8570, 2.6, 0.75)
@@ -256,35 +256,63 @@ nonisolated private func drawGround(_ p: AvatarPen) {
     }
 }
 
-/// Seen a little from the side. The far leg is darker.
+/// One step. The foot stands still on the ground, which moves back under her,
+/// then lifts and swings forward.
+nonisolated private struct Gait {
+    static let stride = 21.0
+    /// The part of a step that the foot is on the ground.
+    static let stands = 0.56
+    /// How fast the grass has to go by, so that the standing foot never slides.
+    static let ground = stride * 2 * 0.83 / stands * AvatarPen.pace / (2 * .pi)
+
+    let x, up, turn: Double
+
+    init(_ step: Double, later: Double) {
+        let u = (step / (2 * .pi) + later).truncatingRemainder(dividingBy: 1)
+        if u < Self.stands {
+            let v = u / Self.stands
+            x = Self.stride * (1 - 2 * v)
+            up = 0
+            // Lands on the heel, leaves from the toes.
+            turn = v < 0.2 ? -0.3 * (1 - v / 0.2) : v > 0.75 ? 0.42 * AvatarPen.ease((v - 0.75) / 0.25) : 0
+        } else {
+            let v = (u - Self.stands) / (1 - Self.stands), e = AvatarPen.ease(v)
+            x = Self.stride * (2 * e - 1)
+            up = sin(v * .pi) * 13
+            turn = 0.42 - 0.72 * e
+        }
+    }
+}
+
+/// Seen a little from the side. The far leg is half a step behind, and darker.
 nonisolated private func drawLegs(_ p: AvatarPen) {
     let trousers: Ink = 0x4b4f66, shoes: Ink = 0xd8cdc0, night: Ink = 0x1d191b
-    for (x, isFar) in [(197.0, true), (165, false)] {
-        let phase = p.step + (isFar ? .pi : 0)
-        let a = sin(phase), up = max(0, cos(phase)) * 13
-        let fx = x + a * 25, fy = 344 - up, kx = x + a * 13 + up * 0.7
-        let leg = p.arc(x, 284, kx, 312, fx - 3, fy - 8)
+    for (x, isFar) in [(189.0, true), (173, false)] {
+        let g = Gait(p.step, later: isFar ? 0.5 : 0)
+        let fx = x + g.x, fy = 344 - g.up - max(0, g.turn) * 7
+        let leg = p.arc(x, 282, (x + fx) / 2 + 5 + g.up * 0.9, 312 - g.up * 0.3, fx - 3, fy - 8)
         p.line(leg, .outline, 36)
         p.line(leg, isFar ? trousers.mixed(with: night, 0.28) : trousers, 31)
         p.c.saveGState()
         p.c.translateBy(x: fx + 4, y: fy + 2)
-        p.c.rotate(by: -a * 0.22 + up * 0.022)
+        p.c.rotate(by: g.turn)
         let shoe = "M-19 8Q-21 -9 -5 -11Q16 -9 23 2Q26 9 19 9H-17Z"
         p.line(shoe, .outline, 4.4)
         p.fill(shoe, isFar ? shoes.mixed(with: night, 0.22) : shoes)
         p.line("M-17 5H22", 0x8a7c70, 2, 0.7)
         p.c.restoreGState()
     }
-    let hips = "M144 262Q142 288 150 296H212Q220 288 216 262Z"
+    let hips = "M148 258Q147 286 155 293H208Q216 286 214 258Z"
     p.line(hips, .outline, 4.4)
     p.fill(hips, trousers)
 }
 
+/// Each arm goes forward when the leg on its side goes back.
 nonisolated private func swing(_ p: AvatarPen, right: Bool) {
-    let side = right ? 1.0 : -1, a = sin(p.step + (right ? 0 : .pi)), x = right ? 226.0 : 134
-    let hx = x + side * 9 + a * 20, hy = 300 - abs(a) * 5
-    p.hand(hx + a * 5, hy + 9, turn: -a * 0.4, size: 0.78, flipped: right)
-    p.forearm([[x, 254], [x + side * 9 + a * 4, 276], [hx, hy]], 25)
+    let a = -cos(p.step + (right ? .pi : 0)), x = right ? 214.0 : 146
+    let hx = x + (right ? 5 : -5) + a * 13, hy = 299 - max(0, a) * 7
+    p.hand(hx + a * 4, hy + 9, turn: -a * 0.35, size: 0.78, flipped: right)
+    p.forearm([[x, 254], [x + (right ? 4 : -7) + a * 3, 277], [hx, hy]], 25)
 }
 
 // MARK: - Working and scrolling

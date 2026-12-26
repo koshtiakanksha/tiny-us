@@ -318,8 +318,8 @@ const POSE={
    forearm(k,[[84,346],[108,y+52],[146,y+18]]);forearm(k,[[286,346],[262,y+52],[226,y+18]])
    hand(k,157,y+8,.35);hand(k,214,y+8,-.35,1,-1);c.restore()}},
  walking:{name:'Walking',full:1,
-  place(c,k){c.translate(160,8+Math.abs(Math.cos(k.step))*-3.5);c.scale(.83,.83);c.translate(-178,-6)},
-  ground({c,line,fill,t}){const o=new Path2D();o.ellipse(164,306,62,8,0,0,7);fill(o,'#00000040');for(let i=0;i<5;i++){const x=((i*83-t*46)%415+415)%415-45,h=7+i%3*4;line(`M${x} 312q-3 ${-h} -7 ${-h-1}M${x} 312q0 ${-h} 2 ${-h-5}M${x} 312q4 ${-h+1} 9 ${-h+1}`,'#6f8570',2.6,.75)}}},
+  place(c,k){c.translate(160,8-(1-Math.cos(k.step*2))*1.6);c.scale(.83,.83);c.translate(-178,-6)},
+  ground({c,line,fill,t}){const o=new Path2D();o.ellipse(164,306,62,8,0,0,7);fill(o,'#00000040');for(let i=0;i<5;i++){const x=((i*83-t*GROUND)%415+415)%415-45,h=7+i%3*4;line(`M${x} 312q-3 ${-h} -7 ${-h-1}M${x} 312q0 ${-h} 2 ${-h-5}M${x} 312q4 ${-h+1} 9 ${-h+1}`,'#6f8570',2.6,.75)}}},
  stretching:{name:'Stretching',eyes:'shut',mouth:({reach})=>reach>.6?'yawn':'smile',
   place(c,k){c.translate(160,314);c.rotate(Math.sin(k.t*.9)*.05*k.reach);c.scale(.86,.86*(1+k.reach*.03));c.translate(-180,-306)},
   arms(k){const u=k.reach,X=(a,b)=>a+(b-a)*u
@@ -344,18 +344,23 @@ const POSE={
   after({c,line,fill,t}){const u=t*.22%1,x=262+Math.sin(u*7)*6,y=216-u*70,d=`M${x} ${y+9}C${x-14} ${y-1} ${x-9} ${y-11} ${x} ${y-4}C${x+9} ${y-11} ${x+14} ${y-1} ${x} ${y+9}Z`;c.save();c.globalAlpha=.8*Math.sin(u*Math.PI);fill(d,'#b98f8f');c.restore()}},
 }
 const TROUSERS='#4b4f66',SHOES='#d8cdc0'
-// Legs and swinging arms, seen a little from the side
+// One step: the foot stands still on the ground, which moves back under them, then lifts and swings forward.
+const STRIDE=21,STANDS=.56,PACE=5.2,GROUND=STRIDE*2*.83/STANDS*PACE/(2*Math.PI)
+function gait(step,o){const u=((step/(2*Math.PI)+o)%1+1)%1
+ if(u<STANDS){const v=u/STANDS;return{x:STRIDE*(1-2*v),up:0,turn:v<.2?-.3*(1-v/.2):v>.75?.42*ease((v-.75)/.25):0}}
+ const v=(u-STANDS)/(1-STANDS),e=ease(v);return{x:STRIDE*(2*e-1),up:Math.sin(v*Math.PI)*13,turn:.42+(-.3-.42)*e}}
+// Legs and swinging arms, seen a little from the side. The far leg is half a step behind, and darker
 function legs(k){const {c,line,fill,step}=k
- const hips='M144 262Q142 288 150 296H212Q220 288 216 262Z'
- for(const [x,o] of [[197,Math.PI],[165,0]]){
-  const a=Math.sin(step+o),up=Math.max(0,Math.cos(step+o))*13,fx=x+a*25,fy=344-up,kx=x+a*13+up*.7,far=o>0
-  const tone=far?mix(TROUSERS,'#1d191b',.28):TROUSERS,d=`M${x} 284Q${kx} 312 ${fx-3} ${fy-8}`
+ for(const [x,o] of [[189,.5],[173,0]]){
+  const g=gait(step,o),far=o>0,fx=x+g.x,fy=344-g.up-Math.max(0,g.turn)*7,kx=(x+fx)/2+5+g.up*.9
+  const tone=far?mix(TROUSERS,'#1d191b',.28):TROUSERS,d=`M${x} 282Q${kx} ${312-g.up*.3} ${fx-3} ${fy-8}`
   line(d,LINE,36);line(d,tone,31)
-  c.save();c.translate(fx+4,fy+2);c.rotate(-a*.22+up*.022);const s='M-19 8Q-21-9 -5-11Q16-9 23 2Q26 9 19 9H-17Z';line(s,LINE,4.4);fill(s,far?mix(SHOES,'#1d191b',.22):SHOES);line('M-17 5H22','#8a7c70',2,.7);c.restore()}
- line(hips,LINE,4.4);fill(hips,TROUSERS)
+  c.save();c.translate(fx+4,fy+2);c.rotate(g.turn);const s='M-19 8Q-21-9 -5-11Q16-9 23 2Q26 9 19 9H-17Z';line(s,LINE,4.4);fill(s,far?mix(SHOES,'#1d191b',.22):SHOES);line('M-17 5H22','#8a7c70',2,.7);c.restore()}
+ const hips='M148 258Q147 286 155 293H208Q216 286 214 258Z';line(hips,LINE,4.4);fill(hips,TROUSERS)
 }
-function swing(k,side){const a=Math.sin(k.step+(side<0?Math.PI:0)),x=side<0?134:226,hx=x+side*9+a*20,hy=300-Math.abs(a)*5
- hand(k,hx+a*5,hy+9,-a*.4,.78,side<0?1:-1);forearm(k,[[x,254],[x+side*9+a*4,276],[hx,hy]],25)}
+// Each arm goes forward when the leg on its side goes back
+function swing(k,side){const near=side<0,a=-Math.cos(k.step+(near?0:Math.PI)),x=near?146:214,hx=x+(near?-5:5)+a*13,hy=299-Math.max(0,a)*7
+ hand(k,hx+a*4,hy+9,-a*.35,.78,near?1:-1);forearm(k,[[x,254],[x+(near?-7:4)+a*3,277],[hx,hy]],25)}
 
 function draw(c,look,time,doing='hanging'){
  const pose=POSE[doing],a={drink:'coffee',...START[look.body||'female'],...look,lashes:look.lashes==='long'}
@@ -365,7 +370,7 @@ function draw(c,look,time,doing='hanging'){
  // A scarf or turban is a lighter shade of the clothes, so the two don't melt together
  const [scarf,scarfDark,scarfLight]=clothTones(mix(COLOURS.clothColour[1][a.clothColour],'#efe2d2',.3))
  const t=time+(a.seed||0)*1.7, slow=Math.sin(t*1.15*(pose.slow||1)), sway=Math.sin(t*.8)*(pose.slow?.35:1)
- const step=t*5.2, sip=lift(t,1.1,1.5,1.1,2.6), reach=lift(t,1.4,2.2,1.4,1.2)
+ const step=t*PACE, sip=lift(t,1.1,1.5,1.1,2.6), reach=lift(t,1.4,2.2,1.4,1.2)
  const late=y=>Math.sin(t*.8-.5-(y-60)/170)               // hair follows the head a moment later
  const warp=([x,y])=>{const k=Math.max(0,(y-70)/230);return[x+late(y)*7*k*k**.3,y]}
  const P=d=>new Path2D(d)

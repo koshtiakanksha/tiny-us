@@ -48,3 +48,11 @@ When the app is removed, everything it saved on the watch goes too, including ni
 ## The avatar moves slowly, or Xcode's previews don't work
 
 The avatar is drawn in code, 10 pictures a second. Without optimisation the watch is too slow for that, so the project uses `-O` for Debug too (Build Settings > Swift Compiler - Code Generation > Optimization Level). Xcode's previews may need `-Onone`. Change it for a moment if you want a preview, then change it back.
+
+## The iPhone says TinyUs can't be opened, or "Untrusted Developer"
+
+With a free Apple account, you have to say once that you trust the app. On the iPhone: Settings > General > VPN & Device Management > your Apple Account under Developer App > Trust.
+
+## The iPhone simulator never talks to the watch simulator
+
+In the 27.3 simulators the link between iPhone and watch (WatchConnectivity) never starts. The log shows "failed lookup: com.apple.appconduitd.device-connection". It is not our code. Test this part on a real iPhone and watch.

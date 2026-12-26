@@ -39,12 +39,12 @@ struct MyDay: Codable, Equatable {
         return .hangingOut
     }
 
-    /// Movement wins over the clock.
-    func activity(at date: Date, moving: Movement, calendar: Calendar = .current) -> Activity {
+    /// Movement wins over your phone, and your phone wins over the clock.
+    func activity(at date: Date, moving: Movement, phone: PhoneNews? = nil, calendar: Calendar = .current) -> Activity {
         switch moving {
         case .gotUp: .stretching
         case .walking: .walking
-        case .none: activity(at: date, calendar: calendar)
+        case .none: phone?.isScrolling(at: date) == true ? .scrolling : activity(at: date, calendar: calendar)
         }
     }
 

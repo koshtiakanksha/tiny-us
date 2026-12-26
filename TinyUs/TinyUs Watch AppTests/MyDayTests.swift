@@ -52,6 +52,17 @@ struct MyDayTests {
         #expect(MyDay().activity(at: on(2, 10), moving: .none, calendar: calendar) == .working)
     }
 
+    @Test func thePhoneWinsOverTheClockButNotOverMovement() throws {
+        let day = MyDay(), now = on(2, 10)
+        let news = try #require(PhoneNews(PhoneNews(isScrolling: true, sent: now).message))
+        #expect(day.activity(at: now + 60, moving: .none, phone: news, calendar: calendar) == .scrolling)
+        #expect(day.activity(at: now + 60, moving: .walking, phone: news, calendar: calendar) == .walking)
+        #expect(day.activity(at: now + 3700, moving: .none, phone: news, calendar: calendar) == .working)
+        let down = PhoneNews(isScrolling: false, sent: now)
+        #expect(day.activity(at: now, moving: .none, phone: down, calendar: calendar) == .working)
+        #expect(PhoneNews(["something": 1]) == nil)
+    }
+
     private func spans(_ list: [(Int, Bool)]) -> [Movement.Span] {
         list.map { Movement.Span(start: on(2, 10) + Double($0.0) * 60, isWalking: $0.1) }
     }

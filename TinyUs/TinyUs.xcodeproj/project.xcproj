@@ -14,7 +14,7 @@
     { "kind": "folder", "path": "TinyUs", "target-membership": [ "TinyUs" ] },
     { "kind": "folder", "path": "TinyUs Watch App", "target-membership": [ "TinyUs Watch App" ] },
     { "kind": "folder", "path": "TinyUs Widget", "target-membership": [ "TinyUs Widget" ] },
-    { "kind": "folder", "path": "Shared", "target-membership": [ "TinyUs Watch App", "TinyUs Widget" ] },
+    { "kind": "folder", "path": "Shared", "target-membership": [ "TinyUs", "TinyUs Watch App", "TinyUs Widget" ] },
     { "kind": "folder", "path": "TinyUs Watch AppTests", "target-membership": [ "TinyUs Watch AppTests" ] },
     { "kind": "folder", "path": "TinyUs Watch AppUITests", "target-membership": [ "TinyUs Watch AppUITests" ] },
     {
