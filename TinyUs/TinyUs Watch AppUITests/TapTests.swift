@@ -225,6 +225,25 @@ final class TapTests: XCTestCase {
         XCTAssertTrue(app.buttons["Sleep"].waitForExistence(timeout: 10))
     }
 
+    /// You must always be able to leave, and the crown must work afterwards.
+    func testLeavingTheSleepScreen() {
+        let her = open(startingWith: "resting")
+        let app = XCUIApplication()
+        for isDark in [false, true] {
+            app.buttons["Sleep"].tap()
+            XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 3))
+            if isDark {
+                Thread.sleep(forTimeInterval: 12)
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
+                XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 3))
+            }
+            app.buttons["Back"].tap()
+            XCTAssertTrue(her.waitForExistence(timeout: 3), "stuck in the sleep screen")
+        }
+        XCUIDevice.shared.rotateDigitalCrown(delta: -0.25)
+        XCTAssertNotEqual(value(her), "resting", "the crown no longer works")
+    }
+
     func testChangingYourMindGoesBackOneStepAtATime() {
         let her = open(startingWith: "breathing")
         let app = XCUIApplication()

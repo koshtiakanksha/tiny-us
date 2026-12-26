@@ -39,10 +39,6 @@ struct SleepView: View {
             .ignoresSafeArea(edges: .bottom)
             .opacity(isFaded ? 0.12 : 0.6)
         }
-        .overlay(alignment: .topLeading) {
-            BackButton(action: leave)
-                .opacity(isFaded ? 0 : 0.5)
-        }
         .overlay {
             if isFaded {
                 // In the dark, the first touch only brings the light back. So
@@ -58,6 +54,14 @@ struct SleepView: View {
         // belongs to the button, so the button has to stay.
         .opacity(isAwake ? 1 : 0)
         .background(Color.black.ignoresSafeArea())
+        // Last, and outside the opacity above. Inside it, the arrow was drawn
+        // but could not be touched, because it sits above the safe area.
+        .overlay(alignment: .topLeading) {
+            if isAwake, !isFaded {
+                BackButton(action: leave)
+                    .opacity(0.8)
+            }
+        }
         .task(id: "\(touches) \(isAwake)") {
             guard isAwake else { return }
             guard (try? await Task.sleep(for: .seconds(8))) != nil else { return }
