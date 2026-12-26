@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Tiny Us: all the parts</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1d191b;color:#cfc0b8;font:500 16px ui-rounded,system-ui}
+main{display:grid;grid-template-columns:380px 1fr;gap:36px;max-width:1200px;margin:auto;padding:28px}
+.me{position:sticky;top:28px;align-self:start;text-align:center}.me canvas{width:100%;aspect-ratio:1}
+h2{font-size:15px;font-weight:600;opacity:.7;margin:0 0 8px}section{margin-bottom:22px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:#282326;border-radius:16px}
+button[aria-pressed=true]{background:#463d42}button:focus-visible{outline:2px solid #a898b8;outline-offset:2px}
+.part{width:98px;padding:4px 4px 8px;font-size:13px}.part canvas{width:90px;height:90px;display:block}
+.colour{width:40px;height:40px;border-radius:50%;border:4px solid #1d191b}.colour[aria-pressed=true]{outline:2px solid #cfc0b8}
+#mix{padding:12px 22px;margin-top:14px}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:16px;gap:16px}.me{position:static}.me canvas{width:min(300px,80vw)}}
+</style>
+<main><div class="me"><canvas id="me" aria-label="Your avatar"></canvas><button id="mix">Surprise me</button></div><div id="choices"></div></main>
+<script src="avatar.js"></script>
+<script>
+let look={skin:1,hairColour:1,clothColour:0,hair:'wavy',top:'sweater',beard:'none',glasses:'none',lashes:'long'}
+const still=new URLSearchParams(location.search).get('t'),me=document.getElementById('me'),choices=document.getElementById('choices'),dpr=devicePixelRatio||1
+const ORDER=['skin','hair','hairColour','lashes','glasses','beard','top','clothColour']
+const paint=(c,l,t)=>{const x=c.getContext('2d');x.setTransform(c.width/320,0,0,c.height/320,0,0);draw(x,l,t)}
+const big=t=>{const w=Math.round(me.clientWidth*dpr);if(me.width!==w)me.width=me.height=w;paint(me,look,t)}
+for(const key of ORDER){
+ const s=document.createElement('section'),row=document.createElement('div'),h=document.createElement('h2');row.className='row';s.append(h,row);choices.append(s)
+ const add=(value,name,cls,make)=>{const b=document.createElement('button');b.className=cls;b.dataset.key=key;b.dataset.value=value;b.setAttribute('aria-label',name);b.onclick=()=>{look={...look,[key]:value};refresh()};make(b);row.append(b)}
+ if(COLOURS[key]){h.textContent=COLOURS[key][0];COLOURS[key][1].forEach((c,i)=>add(i,`${h.textContent} ${i+1}`,'colour',b=>b.style.background=c))}
+ else{h.textContent=PARTS[key][0];for(const [v,p] of Object.entries(PARTS[key][1]))add(v,p.name,'part',b=>{const c=document.createElement('canvas');c.width=c.height=90*dpr;b.append(c,p.name)})}
+}
+function refresh(){for(const b of choices.querySelectorAll('button')){const {key,value}=b.dataset;b.setAttribute('aria-pressed',String(look[key])===value);const c=b.querySelector('canvas');if(c)paint(c,{...look,[key]:value},1.5)}if(still!==null)big(+still)}
+document.getElementById('mix').onclick=()=>{const any=a=>a[Math.random()*a.length|0];for(const k of ORDER)look[k]=COLOURS[k]?Math.random()*COLOURS[k][1].length|0:any(Object.keys(PARTS[k][1]));refresh()}
+refresh();addEventListener('resize',()=>{if(still!==null)big(+still)})
+if(still===null)requestAnimationFrame(function go(ms){big(ms/1000);requestAnimationFrame(go)})
+</script></html>
