@@ -56,3 +56,7 @@ With a free Apple account, you have to say once that you trust the app. On the i
 ## The iPhone simulator never talks to the watch simulator
 
 In the 27.3 simulators the link between iPhone and watch (WatchConnectivity) never starts. The log shows "failed lookup: com.apple.appconduitd.device-connection". It is not our code. Test this part on a real iPhone and watch.
+
+## An empty bubble on the watch face, with only the word
+
+The watch face has its own small set of pictures in `TinyUs Widget/Assets.xcassets`. If a sticker is missing there, the bubble is empty, even though the app looks fine. The test `theWatchFaceHasEveryStickerItNeeds` now catches this. Avatars are drawn in code, so they need no pictures.

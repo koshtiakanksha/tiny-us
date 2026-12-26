@@ -26,9 +26,8 @@ struct FaceTests {
     @Test(arguments: [(120.0, 120.0), (47.0, 47.0), (162.0, 69.0)])
     func everyActivityLooksRight(size: (Double, Double)) throws {
         var pictures = Set<Data>()
-        // The newer activities still borrow a sticker, so only the first 6 differ.
-        for activity in Activity.allCases.prefix(6) { pictures.insert(try draw(activity, size.0, size.1)) }
-        #expect(pictures.count == 6)
+        for activity in Activity.allCases { pictures.insert(try draw(activity, size.0, size.1)) }
+        #expect(pictures.count == Activity.allCases.count)
     }
 
     @Test func wristDownGivesNothingAway() throws {
@@ -42,12 +41,27 @@ struct FaceTests {
     @Test(arguments: [1, 3])
     func everyTileIsSmallEnoughForTheWatchFace(across: Int) {
         for activity in Activity.allCases {
-            let tiles = TiledPicture.cut(activity, across: across)
+            let tiles = TiledPicture.cut(activity, usesStickers: false, across: across)
             #expect(tiles.count == across)
             for row in tiles {
                 #expect(row.count == across, "a tile is missing")
                 for tile in row { #expect(tile.width <= 90 && tile.height <= 90) }
             }
+        }
+    }
+
+    /// The watch face has its own small set of stickers. One that is missing
+    /// there shows an empty bubble, and only on a real watch face.
+    @Test func theWatchFaceHasEveryStickerItNeeds() {
+        let project = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        for activity in Activity.allCases {
+            let name: String
+            switch StickerCharacter().book(for: activity).still {
+            case .sticker(let picture), .stickerAtDesk(let picture, _): name = picture
+            case .avatar, .avatarAtDesk: continue
+            }
+            let file = project.appending(path: "TinyUs Widget/Assets.xcassets/\(name).imageset")
+            #expect(FileManager.default.fileExists(atPath: file.path), "\(activity) has no picture on the watch face")
         }
     }
 }

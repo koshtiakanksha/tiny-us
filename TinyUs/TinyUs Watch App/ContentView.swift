@@ -34,7 +34,7 @@ struct ContentView: View {
     @State private var remembered: NightThought?
     @State private var motion = MotionSense()
     @State private var phone = PhoneLink()
-    @AppStorage("usesStickers") private var usesStickers = false
+    @AppStorage(ActivityStore.stickersKey, store: ActivityStore.shared) private var usesStickers = false
 
     private enum Question {
         case which
@@ -49,7 +49,12 @@ struct ContentView: View {
             // She picked something new, so the watch face needs a new picture.
             WidgetCenter.shared.reloadTimelines(ofKind: FaceView.kind)
         }
-        let player = Player(character: Self.character(stickers: UserDefaults.standard.bool(forKey: "usesStickers")), store: store)
+        // This choice used to be saved where the watch face can't read it.
+        if let old = UserDefaults.standard.object(forKey: ActivityStore.stickersKey) as? Bool {
+            ActivityStore.shared.set(old, forKey: ActivityStore.stickersKey)
+            UserDefaults.standard.removeObject(forKey: ActivityStore.stickersKey)
+        }
+        let player = Player(character: chosenCharacter(usesStickers: store.usesStickers), store: store)
         _player = State(initialValue: player)
         _crown = State(initialValue: Double(Activity.allCases.firstIndex(of: player.activity)!))
         _showsHint = State(initialValue: !UserDefaults.standard.bool(forKey: Self.hintKey))
@@ -70,7 +75,7 @@ struct ContentView: View {
             } else if let open = grounding {
                 GroundingView(
                     grounding: Binding { grounding ?? open } set: { grounding = $0 },
-                    page: Self.character(stickers: usesStickers).book(for: .walking).still,
+                    page: chosenCharacter(usesStickers: usesStickers).book(for: .walking).still,
                     isAwake: isAwake
                 ) {
                     withAnimation(.easeInOut(duration: 0.5)) { grounding = nil }
@@ -193,7 +198,7 @@ struct ContentView: View {
                 withAnimation(.easeInOut(duration: 0.8)) { isSleeping = true }
             }
         } else {
-            Text(showsHint ? "Turn the crown" : player.activity == .drinking ? MyDay.load().drink.rawValue : player.activity.rawValue)
+            Text(showsHint ? "Turn the crown" : player.activity.word)
                 .font(.system(size: 13, weight: .medium, design: .rounded))
                 .foregroundStyle(Color.softText)
                 .padding(.horizontal, 10)
@@ -255,10 +260,6 @@ struct ContentView: View {
     }
 
     /// Until the maker is on the iPhone, there is one avatar to look at.
-    private static func character(stickers: Bool) -> any TinyCharacter {
-        stickers ? StickerCharacter() : AvatarCharacter(look: .female, drink: MyDay.load().drink)
-    }
-
     /// Looks at the clock and the motion sensor while you are looking at her.
     private func followTheDay() async {
         guard isAwake else { return motion.stop() }
@@ -285,8 +286,9 @@ struct ContentView: View {
         usesStickers.toggle()
         WKInterfaceDevice.current().play(.click)
         withAnimation(.easeInOut(duration: 0.4)) {
-            player.become(Self.character(stickers: usesStickers))
+            player.become(chosenCharacter(usesStickers: usesStickers))
         }
+        WidgetCenter.shared.reloadTimelines(ofKind: FaceView.kind)
     }
 
     private func ask(_ next: Question?) {

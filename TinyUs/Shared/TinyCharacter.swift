@@ -106,3 +106,8 @@ struct AvatarCharacter: TinyCharacter {
         }
     }
 }
+
+/// Her, as chosen in the app. Everyone's own avatar comes with the maker.
+func chosenCharacter(usesStickers: Bool) -> any TinyCharacter {
+    usesStickers ? StickerCharacter() : AvatarCharacter(look: .female, drink: MyDay.load().drink)
+}

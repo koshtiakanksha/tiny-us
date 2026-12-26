@@ -13,6 +13,7 @@ struct FaceView: View {
     static let kind = "TinyUsFace"
 
     let activity: Activity
+    var usesStickers = false
     var isWide = false
 
     /// True when the wrist is down and the always-on screen is dimmed.
@@ -27,7 +28,7 @@ struct FaceView: View {
             HStack(spacing: 10) {
                 bubble
                 if !isHidden {
-                    Text(activity.rawValue)
+                    Text(activity.word)
                         .font(.system(size: 17, weight: .medium, design: .rounded))
                         .foregroundStyle(Color.softText)
                         .minimumScaleFactor(0.7)
@@ -53,19 +54,19 @@ struct FaceView: View {
                 .scaledToFit()
         } else {
             GeometryReader { space in
-                TiledPicture(activity: activity, side: min(space.size.width, space.size.height))
+                TiledPicture(activity: activity, usesStickers: usesStickers, side: min(space.size.width, space.size.height))
                     .frame(width: space.size.width, height: space.size.height)
             }
             .aspectRatio(1, contentMode: .fit)
             .accessibilityElement()
-            .accessibilityLabel("Your tiny character, \(activity.rawValue)")
+            .accessibilityLabel("Your tiny character, \(activity.word)")
         }
     }
 
     /// The watch draws the X-Large face small and then enlarges it, so every
     /// size here is a share of her size, never a fixed number.
     private func word(for side: Double) -> some View {
-        Text(activity.rawValue)
+        Text(activity.word)
             .font(.system(size: side * 0.1, weight: .medium, design: .rounded))
             .foregroundStyle(Color.softText)
             .padding(.horizontal, side * 0.06)
@@ -85,6 +86,7 @@ struct TiledPicture: View {
     static let largestTile = 90
 
     let activity: Activity
+    let usesStickers: Bool
     let side: Double
 
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -100,7 +102,7 @@ struct TiledPicture: View {
     }
 
     private func tiles(across count: Int) -> some View {
-        let tiles = Self.cut(activity, across: count)
+        let tiles = Self.cut(activity, usesStickers: usesStickers, across: count)
         let size = side / Double(count)
         return VStack(spacing: 0) {
             ForEach(tiles.indices, id: \.self) { row in
@@ -119,13 +121,14 @@ struct TiledPicture: View {
     }
 
     /// Draws the same bubble as in the app, once, and cuts it up in rows.
-    static func cut(_ activity: Activity, across count: Int) -> [[CGImage]] {
+    static func cut(_ activity: Activity, usesStickers: Bool, across count: Int) -> [[CGImage]] {
         let tile = count == 1 ? largestTile : 80
-        let still = StickerCharacter().book(for: activity).still
+        let still = chosenCharacter(usesStickers: usesStickers).book(for: activity).still
         let sizeInApp = 170.0
         let renderer = ImageRenderer(
             content: BubbleView(page: still, still: still, isPlaying: false)
                 .frame(width: sizeInApp, height: sizeInApp)
+                .environment(\.staysStill, true)
         )
         renderer.scale = Double(tile * count) / sizeInApp
         guard let whole = renderer.cgImage else { return [] }

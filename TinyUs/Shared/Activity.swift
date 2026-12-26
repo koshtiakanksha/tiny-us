@@ -13,6 +13,9 @@ enum Activity: String, CaseIterable {
     case studying, walking, resting, eating, working, breathing
     case hangingOut = "hanging out"
     case drinking, stretching, scrolling
+
+    /// The word on screen. For the morning drink, that's the drink itself.
+    var word: String { self == .drinking ? MyDay.load().drink.rawValue : rawValue }
 }
 
 /// Remembers the chosen activity after the app closes.
@@ -26,6 +29,10 @@ struct ActivityStore {
     var onChange: () -> Void = {}
     private let key = "activity"
     private let timeKey = "activityChosenAt"
+    /// Stickers or avatar. The watch face shows the same one as the app.
+    static let stickersKey = "usesStickers"
+    static var shared: UserDefaults { UserDefaults(suiteName: appGroup) ?? .standard }
+    var usesStickers: Bool { defaults.bool(forKey: Self.stickersKey) }
     /// Something you picked yourself wins over the clock for this long.
     static let choiceLasts: TimeInterval = 3600
 

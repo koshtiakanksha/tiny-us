@@ -90,6 +90,11 @@ final class AvatarStage {
     }
 }
 
+extension EnvironmentValues {
+    /// The watch face takes one picture and never moves.
+    @Entry var staysStill = false
+}
+
 struct AvatarView: View {
     let look: AvatarLook
     let pose: AvatarPose
@@ -104,6 +109,7 @@ struct AvatarView: View {
 private struct StageView: View {
     @State var stage: AvatarStage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.staysStill) private var staysStill
 
     var body: some View {
         ZStack {
@@ -115,8 +121,8 @@ private struct StageView: View {
             }
         }
         .aspectRatio(1, contentMode: .fit)
-        .onAppear { stage.arrive(isStill: reduceMotion) }
+        .onAppear { stage.arrive(isStill: reduceMotion || staysStill) }
         .onDisappear { stage.leave() }
-        .onChange(of: reduceMotion) { stage.setStill(reduceMotion) }
+        .onChange(of: reduceMotion) { stage.setStill(reduceMotion || staysStill) }
     }
 }

@@ -13,6 +13,12 @@ import WidgetKit
 struct FaceEntry: TimelineEntry {
     let date = Date.now
     let activity: Activity
+    var usesStickers = false
+
+    static var now: FaceEntry {
+        let store = ActivityStore()
+        return FaceEntry(activity: store.load(), usesStickers: store.usesStickers)
+    }
 }
 
 /// The system asks this for the pictures to show.
@@ -22,12 +28,12 @@ struct FaceProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (FaceEntry) -> Void) {
-        completion(FaceEntry(activity: ActivityStore().load()))
+        completion(.now)
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<FaceEntry>) -> Void) {
         // One picture, kept until the app says that something changed.
-        completion(Timeline(entries: [FaceEntry(activity: ActivityStore().load())], policy: .never))
+        completion(Timeline(entries: [.now], policy: .never))
     }
 }
 
@@ -36,7 +42,7 @@ struct FaceWidgetView: View {
     let entry: FaceEntry
 
     var body: some View {
-        FaceView(activity: entry.activity, isWide: family == .accessoryRectangular)
+        FaceView(activity: entry.activity, usesStickers: entry.usesStickers, isWide: family == .accessoryRectangular)
             .containerBackground(.clear, for: .widget)
     }
 }
