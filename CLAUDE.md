@@ -11,7 +11,7 @@ Akanksha knows Python, web and ML. Swift and Xcode are new to her.
 
 ## Rules
 - Subtle always. No sound by default, no streaks, no points, no guilt.
-- At most 3 notifications a day in total. Couple updates never send a notification unless someone taps "poke".
+- At most 10 notifications a day in total. Couple updates never send a notification unless someone taps "poke".
 - The character is the screen. Avoid menus, lists and settings where possible.
 - SwiftUI, watchOS app plus a small iPhone app. No outside packages unless you ask first.
 - Never put an API key inside the app.

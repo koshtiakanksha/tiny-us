@@ -95,16 +95,18 @@ struct StudyTests {
         #expect(timer(defaults, PretendNotice(), Count()).phase == .idle)
     }
 
-    @Test func neverMoreThanThreeNotificationsADay() {
+    @Test func neverMoreThanTheDailyLimit() {
         let budget = NoticeBudget(defaults: notebook())
         let noon = Calendar.current.startOfDay(for: .now) + 43_200
-        #expect(budget.take(for: noon) && budget.take(for: noon + 60) && budget.take(for: noon + 120))
-        #expect(!budget.take(for: noon + 180))
+        for number in 0..<NoticeBudget.mostPerDay {
+            #expect(budget.take(for: noon + Double(number) * 60))
+        }
+        #expect(!budget.take(for: noon + 3000))
         // A cancelled one doesn't count, and tomorrow is a new day.
         budget.giveBack(noon + 60)
-        #expect(budget.take(for: noon + 180) && !budget.take(for: noon + 240))
+        #expect(budget.take(for: noon + 3000) && !budget.take(for: noon + 3060))
         #expect(budget.take(for: noon + 86_400))
-        #expect(!budget.take(for: noon + 300), "tomorrow's must not make room today")
+        #expect(!budget.take(for: noon + 3120), "tomorrow's must not make room today")
     }
 
     @Test func wristDownShowsNothing() throws {

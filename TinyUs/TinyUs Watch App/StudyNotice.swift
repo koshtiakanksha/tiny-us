@@ -3,7 +3,7 @@
 //  TinyUs Watch App
 //
 //  The one quiet notification at the end of studying, for when the app is
-//  closed. No sound. At most 3 a day.
+//  closed. No sound, and never more than the daily limit.
 //
 
 import Foundation
@@ -16,10 +16,10 @@ protocol EndNotice: AnyObject {
     func cancel()
 }
 
-/// Remembers when notifications were planned, so there are never more than 3 in
+/// Remembers when notifications were planned, so there are never too many in
 /// one day. Everything that ever sends one must ask here first.
 struct NoticeBudget {
-    static let mostPerDay = 3
+    static let mostPerDay = 10
     var defaults: UserDefaults = .standard
     private let key = "noticeDates"
 
