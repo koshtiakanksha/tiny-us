@@ -42,8 +42,10 @@ struct PlayerTests {
         for activity in Activity.allCases {
             let book = StickerCharacter().book(for: activity)
             for page in book.pages + [book.still] {
-                let name = switch page {
-                case .sticker(let name), .stickerAtDesk(let name, _): name
+                let name: String
+                switch page {
+                case .sticker(let sticker), .stickerAtDesk(let sticker, _): name = sticker
+                case .avatar, .avatarAtDesk: continue
                 }
                 #expect(UIImage(named: name) != nil, "\(activity): \(name) is missing")
             }

@@ -279,7 +279,7 @@
     "ONLY_ACTIVE_ARCH[config=Debug]": "YES",
     "SWIFT_ACTIVE_COMPILATION_CONDITIONS[config=Debug]": "DEBUG $(inherited)",
     "SWIFT_COMPILATION_MODE[config=Release]": "wholemodule",
-    "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-Onone",
+    "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-O",
   },
   "last-upgrade": "27.3",
   "last-swift-update": "27.3",

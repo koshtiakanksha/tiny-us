@@ -71,8 +71,9 @@ Done when: you can save a thought in the dark without waking up properly.
 
 ## Stage 5: make your own avatar
 - Built on the iPhone, shown on the watch. The drawings are in prototype/avatar.js, and prototype/avatar-parts.html shows them all. They replace the flat ones in prototype/avatar-maker.html
-- Steps: 1 style test (done), 2 all the parts (done), 3 on the watch with moods, activities and the watch face, 4 the maker on the iPhone
+- Steps: 1 style test (done), 2 all the parts (done), 3 on the watch: 3a she moves on the watch (done), 3b the 8 moods, 3c the activities and the watch face, 4 the maker on the iPhone
 - Style: as close to Akanksha's stickers as we can get. Big shiny eyes, soft shading, flowing hair with strands, warm dark lines. The prototype's flat look is too plain
+- Touch and hold her on the watch to switch between stickers and avatar
 - Avatars move: they blink, breathe and sway a little, and their hair follows. Calm, never bouncy
 - Works like Snapchat's avatars: female or male comes first and changes the face, the body and which parts are offered. Facial hair and the turban are for male, the headscarf, long lashes, lip colours and hoops are for female
 - Choices, in tabs: Face (skin, eye colour, eyebrows, lashes, lips, facial hair), Hair (style, colour), Extras (headwear, glasses, earrings), Clothes (style, colour)

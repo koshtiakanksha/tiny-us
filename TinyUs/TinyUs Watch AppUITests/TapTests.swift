@@ -225,6 +225,24 @@ final class TapTests: XCTestCase {
         XCTAssertTrue(app.buttons["Sleep"].waitForExistence(timeout: 10))
     }
 
+    func testTouchAndHoldSwitchesBetweenStickersAndAvatar() {
+        let her = open(startingWith: "eating")
+        let avatar = her.screenshot().pngRepresentation
+        her.press(forDuration: 1.2)
+        Thread.sleep(forTimeInterval: 5)
+        XCTAssertEqual(value(her), "eating", "a long touch must not also show a mood")
+        let sticker = her.screenshot().pngRepresentation
+        XCTAssertNotEqual(avatar, sticker)
+        // The still sticker does not move. The avatar does.
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertEqual(sticker, her.screenshot().pngRepresentation)
+        her.press(forDuration: 1.2)
+        Thread.sleep(forTimeInterval: 1)
+        let one = her.screenshot().pngRepresentation
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertNotEqual(one, her.screenshot().pngRepresentation, "the avatar should move")
+    }
+
     /// You must always be able to leave, and the crown must work afterwards.
     func testLeavingTheSleepScreen() {
         let her = open(startingWith: "resting")

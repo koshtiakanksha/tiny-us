@@ -5,9 +5,11 @@
 //  The whole app: her, and one small word. Tap for a mood. Turn the crown, or
 //  swipe up and down, for an activity. "Breathing" and
 //  "studying" have a button to do it together, and "resting" one for the night.
+//  Touch and hold her to switch between the stickers and the avatar.
 //
 
 import SwiftUI
+import WatchKit
 import WidgetKit
 
 struct ContentView: View {
@@ -30,6 +32,7 @@ struct ContentView: View {
     @State private var thoughts = NightThoughts()
     /// A thought from the night that she is showing now.
     @State private var remembered: NightThought?
+    @AppStorage("usesStickers") private var usesStickers = false
 
     private enum Question {
         case which
@@ -44,7 +47,7 @@ struct ContentView: View {
             // She picked something new, so the watch face needs a new picture.
             WidgetCenter.shared.reloadTimelines(ofKind: FaceView.kind)
         }
-        let player = Player(store: store)
+        let player = Player(character: Self.character(stickers: UserDefaults.standard.bool(forKey: "usesStickers")), store: store)
         _player = State(initialValue: player)
         _crown = State(initialValue: Double(Activity.allCases.firstIndex(of: player.activity)!))
         _showsHint = State(initialValue: !UserDefaults.standard.bool(forKey: Self.hintKey))
@@ -65,7 +68,7 @@ struct ContentView: View {
             } else if let open = grounding {
                 GroundingView(
                     grounding: Binding { grounding ?? open } set: { grounding = $0 },
-                    page: StickerCharacter().book(for: .walking).still,
+                    page: Self.character(stickers: usesStickers).book(for: .walking).still,
                     isAwake: isAwake
                 ) {
                     withAnimation(.easeInOut(duration: 0.5)) { grounding = nil }
@@ -158,6 +161,7 @@ struct ContentView: View {
     private var bubble: some View {
         BubbleView(page: player.page, still: player.stillPage, isPlaying: player.isPlaying)
             .onTapGesture { player.playNextMood() }
+            .onLongPressGesture(minimumDuration: 0.6) { switchCharacter() }
             .gesture(
                 DragGesture(minimumDistance: 15).onEnded { swipe in
                     let move = swipe.translation
@@ -169,6 +173,7 @@ struct ContentView: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityValue(player.mood?.rawValue ?? player.activity.rawValue)
             .accessibilityHint("Shows a mood.")
+            .accessibilityAction(named: "Switch stickers and avatar") { switchCharacter() }
             .accessibilityAction(named: "Next activity") { step(by: 1) }
             .accessibilityAction(named: "Previous activity") { step(by: -1) }
     }
@@ -242,6 +247,19 @@ struct ContentView: View {
         if short > 0 { return short }
         #endif
         return 60
+    }
+
+    /// Until the maker is on the iPhone, there is one avatar to look at.
+    private static func character(stickers: Bool) -> any TinyCharacter {
+        stickers ? StickerCharacter() : AvatarCharacter(look: .female)
+    }
+
+    private func switchCharacter() {
+        usesStickers.toggle()
+        WKInterfaceDevice.current().play(.click)
+        withAnimation(.easeInOut(duration: 0.4)) {
+            player.become(Self.character(stickers: usesStickers))
+        }
     }
 
     private func ask(_ next: Question?) {

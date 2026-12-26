@@ -3,7 +3,7 @@
 //  Shared by the watch app and the watch face widget
 //
 //  A character is anything that can give a flip book for an activity or a mood.
-//  Stickers are the first kind. Avatars will be the second, in Stage 6.
+//  Stickers are the first kind, avatars are the second.
 //
 
 /// One page of a flip book: what to draw at one moment.
@@ -12,6 +12,9 @@ enum Page: Equatable {
     case sticker(String)
     /// The same, sitting at the study desk. The step moves the pencil.
     case stickerAtDesk(String, step: Int)
+    /// An avatar. It moves by itself, so it needs no numbered pictures.
+    case avatar(AvatarLook)
+    case avatarAtDesk(AvatarLook, step: Int)
 }
 
 struct FlipBook {
@@ -62,5 +65,26 @@ struct StickerCharacter: TinyCharacter {
             still: .sticker(mood.picture(last)),
             onlyPage: .sticker(mood.picture(mood.bestFrame))
         )
+    }
+}
+
+struct AvatarCharacter: TinyCharacter {
+    let look: AvatarLook
+
+    func book(for activity: Activity) -> FlipBook {
+        switch activity {
+        case .studying, .working:
+            let pages = (0..<StudyDesk.steps).map { Page.avatarAtDesk(look, step: $0) }
+            return FlipBook(pages: pages, times: 1, still: pages[pages.count - 1], onlyPage: pages[pages.count - 1])
+        default:
+            // Poses for the other activities are the next step.
+            return FlipBook(pages: [], still: .avatar(look), onlyPage: .avatar(look))
+        }
+    }
+
+    func book(for mood: Mood) -> FlipBook {
+        // Her faces for the moods are the next step. Until then she stays herself.
+        let pages = Array(repeating: Page.avatar(look), count: Mood.frameCount)
+        return FlipBook(pages: pages, still: .avatar(look), onlyPage: .avatar(look))
     }
 }

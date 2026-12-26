@@ -44,3 +44,7 @@ It happened on 25 December 2026, about 5 minutes after an install. The likely ca
 The fix we made: `WKRunsIndependentlyOfCompanionApp` is now YES (in Xcode: the watch target > General > Deployment Info > Supports Running Without iOS App Installation).
 
 When the app is removed, everything it saved on the watch goes too, including night thoughts. A normal update keeps them.
+
+## The avatar moves slowly, or Xcode's previews don't work
+
+The avatar is drawn in code, 10 pictures a second. Without optimisation the watch is too slow for that, so the project uses `-O` for Debug too (Build Settings > Swift Compiler - Code Generation > Optimization Level). Xcode's previews may need `-Onone`. Change it for a moment if you want a preview, then change it back.

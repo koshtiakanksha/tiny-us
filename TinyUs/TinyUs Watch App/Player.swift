@@ -23,7 +23,7 @@ final class Player {
     /// How she looks when nothing is playing.
     var stillPage: Page { character.book(for: activity).still }
 
-    private let character: any TinyCharacter
+    private var character: any TinyCharacter
     private let store: ActivityStore
     private let pageTime: Duration
     private let settleTime: Duration
@@ -49,6 +49,15 @@ final class Player {
         mood = nil
         if reduceMotion { return stop() }
         play(character.book(for: activity))
+    }
+
+    /// Stickers or avatar. She changes at once and keeps her activity.
+    func become(_ new: any TinyCharacter) {
+        playing?.cancel()
+        mood = nil
+        isPlaying = false
+        character = new
+        page = stillPage
     }
 
     func playNextMood() {

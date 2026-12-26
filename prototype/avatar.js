@@ -258,7 +258,7 @@ const EARRINGS={
  hoop:{name:'Hoops',on({line},x,y){const d=new Path2D();d.ellipse(x,y+9,7.5,9.5,0,0,7);line(d,LINE,4.6);line(d,GOLD,2.4)}},
 }
 const LIPS={natural:{name:'Natural'},rose:{name:'Rose',colour:'#c26a70'},berry:{name:'Berry',colour:'#8f3f52'}}
-const BROWS={thin:{name:'Thin',wide:0},natural:{name:'Natural',wide:1.4},thick:{name:'Thick',wide:3.4}}
+const BROWS={thin:{name:'Thin',wide:.01},natural:{name:'Natural',wide:1.4},thick:{name:'Thick',wide:3.4}}
 
 // ---------- female or male: the shape of the face and body, and which parts each one can pick ----------
 const BODY={

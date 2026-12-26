@@ -20,17 +20,25 @@ struct PageView: View {
                 // bubble's curve hide it.
                 .offset(y: 9)
         case .stickerAtDesk(let name, let step):
-            GeometryReader { space in
-                let size = space.size.width
-                Image(name)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: size * 0.82)
-                    .position(x: size * 0.5, y: size * 0.44)
-                StudyDesk(step: step)
-            }
-            // Flatten her and the desk into one picture before it is faded.
-            .compositingGroup()
+            desk(step) { Image(name).resizable().scaledToFit() }
+        case .avatar(let look):
+            AvatarView(look: look)
+                .offset(y: 9)
+        case .avatarAtDesk(let look, let step):
+            desk(step) { AvatarView(look: look) }
         }
+    }
+
+    private func desk(_ step: Int, her: () -> some View) -> some View {
+        let her = her()
+        return GeometryReader { space in
+            let size = space.size.width
+            her
+                .frame(width: size * 0.82)
+                .position(x: size * 0.5, y: size * 0.44)
+            StudyDesk(step: step)
+        }
+        // Flatten her and the desk into one picture before it is faded.
+        .compositingGroup()
     }
 }
