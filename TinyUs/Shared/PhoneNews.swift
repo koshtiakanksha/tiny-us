@@ -35,6 +35,18 @@ nonisolated struct PhoneNews: Equatable, Codable, Sendable {
         return message
     }
 
+    // MARK: Kept on the watch, so the watch face can read it too
+
+    private static let key = "phoneNews"
+
+    static func load(from defaults: UserDefaults) -> PhoneNews? {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(PhoneNews.self, from: $0) }
+    }
+
+    func save(to defaults: UserDefaults) {
+        defaults.set(try? JSONEncoder().encode(self), forKey: Self.key)
+    }
+
     func isScrolling(at now: Date) -> Bool {
         scrollingSince.map { now.timeIntervalSince($0) < Self.longest } ?? false
     }

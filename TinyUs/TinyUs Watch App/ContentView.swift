@@ -33,7 +33,7 @@ struct ContentView: View {
     /// A thought from the night that she is showing now.
     @State private var remembered: NightThought?
     @State private var motion = MotionSense()
-    @State private var phone = PhoneLink()
+    private let phone = PhoneLink.shared
     @State private var wearsHeadphones = false
     @AppStorage(ActivityStore.stickersKey, store: ActivityStore.shared) private var usesStickers = false
 
@@ -47,7 +47,7 @@ struct ContentView: View {
 
     init() {
         let store = ActivityStore {
-            // She picked something new, so the watch face needs a new picture.
+            // She picked something, so the watch face needs a new plan.
             WidgetCenter.shared.reloadTimelines(ofKind: FaceView.kind)
         }
         // This choice used to be saved where the watch face can't read it.
@@ -129,7 +129,7 @@ struct ContentView: View {
         .task(id: isAwake) { await followTheDay() }
         .task(id: isAwake) { await playMoments() }
         .onChange(of: motion.movement) { follow() }
-        .onChange(of: phone.news) {
+        .onChange(of: phone.news, initial: true) {
             follow()
             wear(phone.news?.hasHeadphones ?? false)
         }
@@ -274,7 +274,6 @@ struct ContentView: View {
     private func followTheDay() async {
         guard isAwake else { return motion.stop() }
         motion.start()
-        phone.start()
         while !Task.isCancelled {
             motion.update()
             follow()
@@ -296,6 +295,11 @@ struct ContentView: View {
     }
 
     private func follow() {
+        #if DEBUG
+        // The button tests begin with a fixed activity, and it must not come back
+        // after they turn the crown.
+        if UserDefaults.standard.bool(forKey: "keepsActivity"), phone.news?.scrollingSince == nil { return }
+        #endif
         // Not in the middle of something you do together.
         guard isAwake, breathing.phase == .idle, study.phase == .idle, grounding == nil, question == nil, !isSleeping else { return }
         withAnimation(.easeInOut(duration: 0.5)) {

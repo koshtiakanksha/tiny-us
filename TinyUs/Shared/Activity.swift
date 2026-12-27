@@ -25,7 +25,7 @@ struct ActivityStore {
     static let appGroup = "group.com.akankshakoshti.TinyUs"
 
     var defaults = UserDefaults(suiteName: appGroup) ?? .standard
-    /// Runs only when the activity really changed.
+    /// Runs after every choice, because each one lasts an hour from then.
     var onChange: () -> Void = {}
     private let key = "activity"
     private let timeKey = "activityChosenAt"
@@ -49,6 +49,8 @@ struct ActivityStore {
     struct Pick: Equatable {
         var activity: Activity
         var time: Date
+
+        func isOver(at now: Date) -> Bool { now.timeIntervalSince(time) >= ActivityStore.choiceLasts }
     }
 
     /// What you picked yourself, if that was less than an hour ago.
@@ -64,8 +66,7 @@ struct ActivityStore {
 
     func save(_ activity: Activity, at now: Date = .now) {
         defaults.set(now, forKey: timeKey)
-        let isNew = defaults.string(forKey: key) != activity.rawValue
         defaults.set(activity.rawValue, forKey: key)
-        if isNew { onChange() }
+        onChange()
     }
 }

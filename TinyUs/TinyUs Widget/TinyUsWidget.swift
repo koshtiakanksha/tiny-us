@@ -9,31 +9,30 @@
 import SwiftUI
 import WidgetKit
 
-/// What the watch face shows at one moment.
+/// What the watch face shows from one moment on.
 struct FaceEntry: TimelineEntry {
-    let date = Date.now
-    let activity: Activity
-    var usesStickers = false
-
-    static var now: FaceEntry {
-        let store = ActivityStore()
-        return FaceEntry(activity: store.load(), usesStickers: store.usesStickers)
-    }
+    let date: Date
+    let scene: FaceScene
 }
 
 /// The system asks this for the pictures to show.
 struct FaceProvider: TimelineProvider {
     func placeholder(in context: Context) -> FaceEntry {
-        FaceEntry(activity: .resting)
+        FaceEntry(date: .now, scene: FaceScene(activity: .resting))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (FaceEntry) -> Void) {
-        completion(.now)
+        completion(entries(of: .current())[0])
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<FaceEntry>) -> Void) {
-        // One picture, kept until the app says that something changed.
-        completion(Timeline(entries: [.now], policy: .never))
+        let plan = FacePlan.current()
+        // The app also asks for a new plan as soon as something changes.
+        completion(Timeline(entries: entries(of: plan), policy: .after(plan.end)))
+    }
+
+    private func entries(of plan: FacePlan) -> [FaceEntry] {
+        plan.steps.map { FaceEntry(date: $0.start, scene: $0.scene) }
     }
 }
 
@@ -42,7 +41,7 @@ struct FaceWidgetView: View {
     let entry: FaceEntry
 
     var body: some View {
-        FaceView(activity: entry.activity, usesStickers: entry.usesStickers, isWide: family == .accessoryRectangular)
+        FaceView(scene: entry.scene, isWide: family == .accessoryRectangular)
             .containerBackground(.clear, for: .widget)
     }
 }

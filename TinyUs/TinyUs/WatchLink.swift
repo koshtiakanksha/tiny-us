@@ -61,7 +61,12 @@ final class WatchLink: NSObject, WCSessionDelegate {
         guard WCSession.default.activationState == .activated else { return }
         news.sent = .now
         // If this fails, she just carries on with her day. No error is shown.
-        try? WCSession.default.updateApplicationContext(news.message)
+        let session = WCSession.default
+        try? session.updateApplicationContext(news.message)
+        // This one wakes the watch to change the watch face. 50 a day at most.
+        if session.isComplicationEnabled, session.remainingComplicationUserInfoTransfers > 0 {
+            session.transferCurrentComplicationUserInfo(news.message)
+        }
     }
 
     // Called on a background thread.

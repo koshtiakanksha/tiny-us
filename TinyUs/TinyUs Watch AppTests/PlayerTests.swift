@@ -117,13 +117,12 @@ struct PlayerTests {
         #expect(!player.isPlaying)
     }
 
-    @Test func theWatchFaceOnlyUpdatesOnRealChanges() {
+    @Test func theWatchFaceHearsEveryChoice() {
         var updates = 0
         let store = ActivityStore(defaults: emptyStore().defaults) { updates += 1 }
         store.save(.eating)
+        // The same again still starts a new hour.
         store.save(.eating)
-        #expect(updates == 1)
-        store.save(.walking)
         #expect(updates == 2)
     }
 }

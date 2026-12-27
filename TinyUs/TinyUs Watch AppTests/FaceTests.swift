@@ -11,7 +11,7 @@ import Testing
 
 struct FaceTests {
     private func draw(_ activity: Activity, _ width: Double, _ height: Double, dimmed: Bool = false) throws -> Data {
-        let view = FaceView(activity: activity, isWide: width > height)
+        let view = FaceView(scene: FaceScene(activity: activity), isWide: width > height)
             .environment(\.isLuminanceReduced, dimmed)
             .frame(width: width, height: height)
         let renderer = ImageRenderer(content: view)
@@ -41,7 +41,7 @@ struct FaceTests {
     @Test(arguments: [1, 3])
     func everyTileIsSmallEnoughForTheWatchFace(across: Int) {
         for activity in Activity.allCases {
-            let tiles = TiledPicture.cut(activity, usesStickers: false, across: across)
+            let tiles = TiledPicture.cut(FaceScene(activity: activity, hasHeadphones: true), across: across)
             #expect(tiles.count == across)
             for row in tiles {
                 #expect(row.count == across, "a tile is missing")
@@ -63,5 +63,40 @@ struct FaceTests {
             let file = project.appending(path: "TinyUs Widget/Assets.xcassets/\(name).imageset")
             #expect(FileManager.default.fileExists(atPath: file.path), "\(activity) has no picture on the watch face")
         }
+    }
+
+    private func plan(_ hour: Int, _ minute: Int = 0, pick: Activity? = nil, phone: PhoneNews? = nil) -> (now: Date, plan: FacePlan) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        // A Monday.
+        let now = calendar.date(from: DateComponents(year: 2026, month: 3, day: 2, hour: hour, minute: minute))!
+        var phone = phone
+        if phone?.scrollingSince != nil { phone?.scrollingSince = now }
+        return (now, FacePlan(from: now, day: MyDay(), pick: pick.map { .init(activity: $0, time: now) }, phone: phone, calendar: calendar))
+    }
+
+    @Test func theFaceFollowsTheDay() {
+        let (now, plan) = plan(5, 0)
+        let start = plan.steps.prefix(3)
+        #expect(start.map(\.scene.activity) == [.resting, .drinking, .hangingOut])
+        #expect(start.map { $0.start.timeIntervalSince(now) / 3600 } == [0, 2, 3])
+        #expect(plan.steps.last?.scene.activity == .working)
+    }
+
+    @Test func scrollingAndPicksEndOnTheFaceToo() {
+        let (now, plan) = plan(10, pick: nil, phone: PhoneNews(scrollingSince: .now, hasHeadphones: true))
+        #expect(plan.steps.map(\.scene.activity) == [.scrolling, .working])
+        #expect(plan.steps[1].start == now + 1800)
+        #expect(plan.steps.filter(\.scene.hasHeadphones).count == 2)
+        let picked = self.plan(10, pick: .eating)
+        #expect(picked.plan.steps.map(\.scene.activity) == [.eating, .working])
+        #expect(picked.plan.steps[1].start == picked.now + 3600)
+    }
+
+    @Test func hangingOutOnTheFaceIsNeverTheSameTwiceInARow() {
+        let steps = plan(17).plan.steps
+        #expect(steps.count > 5 && steps.count <= FacePlan.mostSteps)
+        for (one, next) in zip(steps, steps.dropFirst()) { #expect(one.scene != next.scene) }
+        #expect(Set(steps.compactMap(\.scene.moment)).count == Moment.allCases.count)
     }
 }

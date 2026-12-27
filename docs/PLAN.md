@@ -79,9 +79,9 @@ Done when: you can save a thought in the dark without waking up properly.
   - Who wins, from first to last: scrolling, what you picked with the crown (for an hour), moving, the clock. After scrolling she goes back to what you picked, for what is left of its hour. Turning the crown while she scrolls also wins, because it is newer
   - If "Stop Scrolling" never arrives, scrolling ends by itself after 30 minutes
   - Headphones are something she wears on top of any activity: the Shortcuts actions Headphones On and Headphones Off. Resting with headphones, she nods gently. On stickers she stays on one picture, and the tapped moods have no headphones
-  - The watch face doesn't show scrolling or headphones yet. That comes with the watch face step
+  - The watch face follows the day too, with a plan for the next 6 hours: the clock, what you picked, scrolling and headphones, and a new little moment every 20 minutes. The iPhone wakes the watch up to 50 times a day for this. It can be late. Walking and stretching only show in the open app
   - When she is hanging out, she does a random little thing each time you look, and changes every few seconds: selfie, music, pouting, posing, bubblegum, daydreaming. Stickers play one of the moods instead
-  - Shortcuts: "Start Scrolling" ran and reached the real watch (26 December 2026). Still to be seen: "Stop Scrolling" and the two headphones actions. Next: those, then the watch face
+  - Shortcuts: "Start Scrolling" and "Headphones On" ran and reached the real watch (26 December 2026). Still to be seen: "Stop Scrolling" and "Headphones Off", and how quickly the face follows
   - Everyone sets their own day next to their avatar, in "My day": bedtime, getting up, work days and hours, coffee, chai or tea
   - Order: the poses on the Mac (done), then on the watch (done, movement still to be tried on a real walk), then scrolling with the iPhone app (the link works on the real iPhone and watch; the Shortcuts automations still have to be set up), then the watch face
   - Until the maker is on the iPhone, everyone has the same day: bed at 11 pm, up at 7, work Monday to Friday from 9 to 5, coffee

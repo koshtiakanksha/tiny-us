@@ -2,20 +2,24 @@
 //  PhoneLink.swift
 //  TinyUs Watch App
 //
-//  Listens to the iPhone. The last news also arrives if the app was closed.
+//  Listens to the iPhone, also when the app is closed: then the watch wakes it
+//  for a moment, and the watch face gets a new plan.
 //
 
 import Observation
 import WatchConnectivity
+import WidgetKit
 
 @Observable
 final class PhoneLink: NSObject, WCSessionDelegate {
-    private(set) var news: PhoneNews?
+    static let shared = PhoneLink()
+
+    private(set) var news = PhoneNews.load(from: ActivityStore.shared)
 
     func start() {
         #if DEBUG
         // The simulators can't talk to each other, so a test can bring the news.
-        if news == nil, let test = UserDefaults.standard.string(forKey: "testNews") {
+        if WCSession.default.delegate == nil, let test = UserDefaults.standard.string(forKey: "testNews") {
             news = PhoneNews(scrollingSince: test.contains("scrolling") ? .now : nil, hasHeadphones: test.contains("headphones"), sent: .now)
         }
         #endif
@@ -24,13 +28,29 @@ final class PhoneLink: NSObject, WCSessionDelegate {
         WCSession.default.activate()
     }
 
-    // These two are called on a background thread, so they hop to the main one.
+    /// The watch woke the app because there is news. Stay up until it is in.
+    func catchUp() async {
+        start()
+        for _ in 0..<40 {
+            try? await Task.sleep(for: .milliseconds(200))
+            if WCSession.default.activationState == .activated, !WCSession.default.hasContentPending { break }
+        }
+        // The last piece may still be on its way to the main thread.
+        try? await Task.sleep(for: .milliseconds(300))
+    }
+
+    // These are called on a background thread, so they hop to the main one.
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
         hear(session.receivedApplicationContext)
     }
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
         hear(context)
+    }
+
+    /// The faster kind, only for the watch face. Up to 50 a day.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo info: [String: Any]) {
+        hear(info)
     }
 
     nonisolated private func hear(_ message: [String: Any]) {
@@ -40,7 +60,10 @@ final class PhoneLink: NSObject, WCSessionDelegate {
         #endif
         Task { @MainActor in
             // Old news can come in late.
-            if news.sent >= self.news?.sent ?? .distantPast { self.news = news }
+            guard news.sent > self.news?.sent ?? .distantPast else { return }
+            self.news = news
+            news.save(to: ActivityStore.shared)
+            WidgetCenter.shared.reloadTimelines(ofKind: FaceView.kind)
         }
     }
 }
