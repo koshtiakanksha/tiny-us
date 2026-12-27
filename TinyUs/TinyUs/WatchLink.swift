@@ -32,7 +32,6 @@ final class WatchLink: NSObject, WCSessionDelegate {
     }
 
     func pickUp() async {
-        note("open")
         // From one app straight to the next: she is scrolling already, so the
         // watch face has nothing new to show.
         let isNew = !news.isScrolling(at: .now)
@@ -43,7 +42,6 @@ final class WatchLink: NSObject, WCSessionDelegate {
     func putDown() async {
         // Going from Instagram to YouTube closes one and opens the other, in any
         // order. So wait a moment, and stay on the phone if one was just opened.
-        note("close")
         let asked = Date.now
         try? await Task.sleep(for: .seconds(1.5))
         guard let since = news.scrollingSince, since < asked - 1 else { return }
@@ -52,7 +50,6 @@ final class WatchLink: NSObject, WCSessionDelegate {
     }
 
     func wear(headphones: Bool) async {
-        note("headphones \(headphones)")
         let isNew = news.hasHeadphones != headphones
         news.hasHeadphones = headphones
         await send(toFace: isNew)
@@ -73,13 +70,10 @@ final class WatchLink: NSObject, WCSessionDelegate {
         // If the app is open on the watch, this one is there at once.
         if session.isReachable { session.sendMessage(news.message, replyHandler: nil) }
         // This one wakes the watch to change the watch face. 50 a day at most.
-        note("sent, app open \(session.isReachable), on face \(session.isComplicationEnabled), left \(session.remainingComplicationUserInfoTransfers)")
         if toFace, session.isComplicationEnabled, session.remainingComplicationUserInfoTransfers > 0 {
             session.transferCurrentComplicationUserInfo(news.message)
         }
     }
-
-    private func note(_ text: String) { Diary.note(text, as: "iphone", in: .standard) }
 
     // Called on a background thread.
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {

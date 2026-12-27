@@ -61,9 +61,8 @@ final class PhoneLink: NSObject, WCSessionDelegate {
     nonisolated private func hear(_ message: [String: Any], by way: String) {
         guard let news = PhoneNews(message) else { return }
         #if DEBUG
-        print("From the iPhone: scrolling \(news.scrollingSince != nil), headphones \(news.hasHeadphones)")
+        print("From the iPhone, by \(way): scrolling \(news.scrollingSince != nil), headphones \(news.hasHeadphones)")
         #endif
-        Diary.note("heard by \(way): scrolling \(news.scrollingSince != nil), headphones \(news.hasHeadphones), sent \(news.sent.timeIntervalSince1970)", as: "watch")
         Task { @MainActor in
             // Old news can come in late.
             guard news.sent > self.news?.sent ?? .distantPast else { return }

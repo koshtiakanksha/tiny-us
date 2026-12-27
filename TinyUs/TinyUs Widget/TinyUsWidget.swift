@@ -27,7 +27,6 @@ struct FaceProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<FaceEntry>) -> Void) {
         let plan = FacePlan.current()
-        Diary.note("plan of \(plan.steps.count), first \(plan.steps[0].scene.activity.rawValue)", as: "face")
         // The app also asks for a new plan as soon as something changes.
         completion(Timeline(entries: entries(of: plan), policy: .after(plan.end)))
     }

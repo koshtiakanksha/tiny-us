@@ -71,7 +71,7 @@ Done when: you can save a thought in the dark without waking up properly.
 
 ## Stage 5: make your own avatar
 - Built on the iPhone, shown on the watch. The drawings are in prototype/avatar.js, and prototype/avatar-parts.html shows them all. They replace the flat ones in prototype/avatar-maker.html
-- Steps: 1 style test (done), 2 all the parts (done), 3 on the watch: 3a she moves on the watch (done), 3b she does what you do (below), 3c the watch face, 3d the 8 moods, 4 the maker on the iPhone
+- Steps: 1 style test (done), 2 all the parts (done), 3 on the watch: 3a she moves on the watch (done), 3b she does what you do (done, below), 3c the watch face (done), 3d the 8 moods (next), 4 the maker on the iPhone
 - She does what you do:
   - By the clock: sleeping, a morning drink for an hour after getting up, working or studying in work hours
   - By the watch's motion sensor: walking when you walk, stretching when you get up after about an hour of sitting. This can be a few minutes late
@@ -81,9 +81,9 @@ Done when: you can save a thought in the dark without waking up properly.
   - Headphones are something she wears on top of any activity: the Shortcuts actions Headphones On and Headphones Off. Resting with headphones, she nods gently. On stickers she stays on one picture, and the tapped moods have no headphones
   - The watch face follows the day too, with a plan of a few pictures for the next hours: the clock, what you picked, scrolling and headphones, and a new little moment every 20 minutes. The iPhone wakes the watch up to 50 times a day for this. It can be late. Walking and stretching only show in the open app
   - When she is hanging out, she does a random little thing each time you look, and changes every few seconds: selfie, music, pouting, posing, bubblegum, daydreaming. Stickers play one of the moods instead
-  - Shortcuts: all but "Headphones Off" were seen working on the real watch (26 December 2026), but the watch face was slow: well over half a minute. A test diary (`Shared/Diary.swift`, only in test builds) notes the times. Take it out again when this is solved
+  - Shortcuts and the watch face work on the real iPhone and watch (26 December 2026, Akanksha: "it works great"). In the last measured test the news took under half a second. Once, when the iPhone did not count TinyUs as being on the watch face, "stop" took 22 seconds
   - Everyone sets their own day next to their avatar, in "My day": bedtime, getting up, work days and hours, coffee, chai or tea
-  - Order: the poses on the Mac (done), then on the watch (done, movement still to be tried on a real walk), then scrolling with the iPhone app (the link works on the real iPhone and watch; the Shortcuts automations still have to be set up), then the watch face
+  - Order: the poses on the Mac (done), then on the watch (done, movement still to be tried on a real walk), then scrolling with the iPhone app (done), then the watch face (done)
   - Until the maker is on the iPhone, everyone has the same day: bed at 11 pm, up at 7, work Monday to Friday from 9 to 5, coffee
 - Style: as close to Akanksha's stickers as we can get. Big shiny eyes, soft shading, flowing hair with strands, warm dark lines. The prototype's flat look is too plain
 - Touch and hold her on the watch to switch between stickers and avatar
