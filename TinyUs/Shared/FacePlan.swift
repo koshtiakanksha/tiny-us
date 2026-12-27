@@ -22,8 +22,9 @@ struct FacePlan {
         var scene: FaceScene
     }
 
-    /// Few pictures at a time, because the watch gives a widget little memory.
-    static let mostSteps = 12
+    /// Few pictures at a time: the watch draws all of them before it shows the
+    /// first, and gives a widget little memory.
+    static let mostSteps = 6
     static let length: TimeInterval = 6 * 3600
     /// While she hangs out, she does something else this often.
     static let momentTime: TimeInterval = 20 * 60

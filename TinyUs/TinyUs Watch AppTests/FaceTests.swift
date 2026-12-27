@@ -95,8 +95,8 @@ struct FaceTests {
 
     @Test func hangingOutOnTheFaceIsNeverTheSameTwiceInARow() {
         let steps = plan(17).plan.steps
-        #expect(steps.count > 5 && steps.count <= FacePlan.mostSteps)
+        #expect(steps.count == FacePlan.mostSteps)
         for (one, next) in zip(steps, steps.dropFirst()) { #expect(one.scene != next.scene) }
-        #expect(Set(steps.compactMap(\.scene.moment)).count == Moment.allCases.count)
+        #expect(Set(steps.map(\.scene.moment)).count == steps.count)
     }
 }

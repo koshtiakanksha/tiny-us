@@ -41,23 +41,29 @@ final class PhoneLink: NSObject, WCSessionDelegate {
 
     // These are called on a background thread, so they hop to the main one.
     nonisolated func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {
-        hear(session.receivedApplicationContext)
+        hear(session.receivedApplicationContext, by: "start")
     }
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) {
-        hear(context)
+        hear(context, by: "context")
     }
 
     /// The faster kind, only for the watch face. Up to 50 a day.
     nonisolated func session(_ session: WCSession, didReceiveUserInfo info: [String: Any]) {
-        hear(info)
+        hear(info, by: "face")
     }
 
-    nonisolated private func hear(_ message: [String: Any]) {
+    /// The fastest, but only while the app is open.
+    nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        hear(message, by: "message")
+    }
+
+    nonisolated private func hear(_ message: [String: Any], by way: String) {
         guard let news = PhoneNews(message) else { return }
         #if DEBUG
         print("From the iPhone: scrolling \(news.scrollingSince != nil), headphones \(news.hasHeadphones)")
         #endif
+        Diary.note("heard by \(way): scrolling \(news.scrollingSince != nil), headphones \(news.hasHeadphones), sent \(news.sent.timeIntervalSince1970)", as: "watch")
         Task { @MainActor in
             // Old news can come in late.
             guard news.sent > self.news?.sent ?? .distantPast else { return }
