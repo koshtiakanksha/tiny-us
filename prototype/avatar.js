@@ -318,7 +318,7 @@ const POSE={
    forearm(k,[[84,346],[108,y+52],[146,y+18]]);forearm(k,[[286,346],[262,y+52],[226,y+18]])
    hand(k,157,y+8,.35);hand(k,214,y+8,-.35,1,-1);c.restore()}},
  walking:{name:'Walking',full:1,
-  place(c,k){c.translate(160,8-(1-Math.cos(k.step*2))*1.6);c.scale(.83,.83);c.translate(-178,-6)},
+  place(c,k){c.translate(160,8-(1-Math.cos(k.step*2))*1.6);c.scale(.795,.795);c.translate(-178,-6)},
   ground({c,line,fill,t}){const o=new Path2D();o.ellipse(164,306,62,8,0,0,7);fill(o,'#00000040');for(let i=0;i<5;i++){const x=((i*83-t*GROUND)%415+415)%415-45,h=7+i%3*4;line(`M${x} 312q-3 ${-h} -7 ${-h-1}M${x} 312q0 ${-h} 2 ${-h-5}M${x} 312q4 ${-h+1} 9 ${-h+1}`,'#6f8570',2.6,.75)}}},
  stretching:{name:'Stretching',eyes:'shut',mouth:({reach})=>reach>.6?'yawn':'smile',
   place(c,k){c.translate(160,314);c.rotate(Math.sin(k.t*.9)*.05*k.reach);c.scale(.86,.86*(1+k.reach*.03));c.translate(-180,-306)},
@@ -338,29 +338,32 @@ const POSE={
    glow(196,186,70,'#bcd0ea','38')
    forearm(k,[[70,346],[74,276],[104,222]]);hand(k,112,202,.35,1.08)
    forearm(k,[[300,346],[268,300],[228,284]])
+   // The thumb belongs to the hand and reaches around the edge to the screen. It pushes up quickly and comes back slowly
+   const swipe=t*1.1%1,u=swipe<.4?ease(swipe/.4):1-ease((swipe-.4)/.6),thumb=`M238 270Q${251-u*2} ${257-u*7} ${229-u} ${246-u*11}`
+   line(thumb,LINE,14);line(thumb,k.skin,9.8)
    c.save();c.translate(212,250);c.rotate(-.16);const f=new Path2D();f.roundRect(-23,-40,46,82,9);line(f,LINE,4.6);fill(f,'#5d6275');within(f,()=>{glow(-10,-26,46,'#9aa0b8','88')});const e=new Path2D();e.roundRect(-18,-35,17,17,5);fill(e,'#3b3e4d');for(const [x,y] of [[-13.5,-30.5],[-6,-23]]){const o=new Path2D();o.arc(x,y,2.6,0,7);fill(o,'#8b90a6')}c.restore()
    hand(k,232,274,-.5,1.05,-1)
-   const swipe=t*1.1%1,u=swipe<.4?ease(swipe/.4):1-ease((swipe-.4)/.6);line(`M196 ${268-u*13}L183 ${257-u*13}`,LINE,13.5);line(`M196 ${268-u*13}L183 ${257-u*13}`,k.skin,9.5);c.restore()},
+   c.restore()},
   after({c,line,fill,t}){const u=t*.22%1,x=262+Math.sin(u*7)*6,y=216-u*70,d=`M${x} ${y+9}C${x-14} ${y-1} ${x-9} ${y-11} ${x} ${y-4}C${x+9} ${y-11} ${x+14} ${y-1} ${x} ${y+9}Z`;c.save();c.globalAlpha=.8*Math.sin(u*Math.PI);fill(d,'#b98f8f');c.restore()}},
 }
 const TROUSERS='#4b4f66',SHOES='#d8cdc0'
 // One step: the foot stands still on the ground, which moves back under them, then lifts and swings forward.
-const STRIDE=21,STANDS=.56,PACE=5.2,GROUND=STRIDE*2*.83/STANDS*PACE/(2*Math.PI)
+const STRIDE=21,STANDS=.56,PACE=5.2,GROUND=STRIDE*2*.795/STANDS*PACE/(2*Math.PI)
 function gait(step,o){const u=((step/(2*Math.PI)+o)%1+1)%1
  if(u<STANDS){const v=u/STANDS;return{x:STRIDE*(1-2*v),up:0,turn:v<.2?-.3*(1-v/.2):v>.75?.42*ease((v-.75)/.25):0}}
  const v=(u-STANDS)/(1-STANDS),e=ease(v);return{x:STRIDE*(2*e-1),up:Math.sin(v*Math.PI)*13,turn:.42+(-.3-.42)*e}}
 // Legs and swinging arms, seen a little from the side. The far leg is half a step behind, and darker
-function legs(k){const {c,line,fill,step}=k
+function legs(k){const {c,line,fill,step}=k;c.save();c.translate(0,16)
  for(const [x,o] of [[189,.5],[173,0]]){
   const g=gait(step,o),far=o>0,fx=x+g.x,fy=344-g.up-Math.max(0,g.turn)*7,kx=(x+fx)/2+5+g.up*.9
   const tone=far?mix(TROUSERS,'#1d191b',.28):TROUSERS,d=`M${x} 282Q${kx} ${312-g.up*.3} ${fx-3} ${fy-8}`
   line(d,LINE,36);line(d,tone,31)
   c.save();c.translate(fx+4,fy+2);c.rotate(g.turn);const s='M-19 8Q-21-9 -5-11Q16-9 23 2Q26 9 19 9H-17Z';line(s,LINE,4.4);fill(s,far?mix(SHOES,'#1d191b',.22):SHOES);line('M-17 5H22','#8a7c70',2,.7);c.restore()}
- const hips='M148 258Q147 286 155 293H208Q216 286 214 258Z';line(hips,LINE,4.4);fill(hips,TROUSERS)
+ const hips='M148 258Q147 286 155 293H208Q216 286 214 258Z';line(hips,LINE,4.4);fill(hips,TROUSERS);c.restore()
 }
 // Each arm goes forward when the leg on its side goes back
-function swing(k,side){const near=side<0,a=-Math.cos(k.step+(near?0:Math.PI)),x=near?146:214,hx=x+(near?-5:5)+a*13,hy=299-Math.max(0,a)*7
- hand(k,hx+a*4,hy+9,-a*.35,.78,near?1:-1);forearm(k,[[x,254],[x+(near?-7:4)+a*3,277],[hx,hy]],25)}
+function swing(k,side){const near=side<0,a=-Math.cos(k.step+(near?0:Math.PI)),x=near?146:214,hx=x+(near?-5:5)+a*13,hy=309-Math.max(0,a)*8
+ hand(k,hx+a*4,hy+9,-a*.35,.78,near?1:-1);forearm(k,[[x,254],[x+(near?-7:4)+a*3,281],[hx,hy]],25)}
 
 function draw(c,look,time,doing='hanging'){
  const pose=POSE[doing],a={drink:'coffee',...START[look.body||'female'],...look,lashes:look.lashes==='long'}
@@ -412,7 +415,7 @@ function draw(c,look,time,doing='hanging'){
 
  // body
  c.save();c.translate(180,306);c.scale((1+slow*.004)*body.wide,1+slow*.009);c.translate(-180,-306)
- if(pose.full){c.translate(180,238);c.scale(.66,.74);c.translate(-180,-238)}   // a small body under a big head
+ if(pose.full){c.translate(180,238);c.scale(.66,.98);c.translate(-180,-238)}   // a small body under a big head
  const top=TOP[a.top];top.behind?.(k)
  const neck=P('M166 200C168 226 167 236 160 244C176 262 206 258 218 238C204 232 201 222 201 200Z');line(neck,LINE,4);fill(neck,skin)
  within(neck,()=>{c.globalAlpha=.75;fill('M150 190H220V222Q186 238 150 224Z',skinDark)})

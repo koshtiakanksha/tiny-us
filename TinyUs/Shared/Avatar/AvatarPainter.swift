@@ -85,7 +85,7 @@ nonisolated enum AvatarPainter {
         if isSmall {
             // A whole figure has a small body under a big head.
             c.translateBy(x: 180, y: 238)
-            c.scaleBy(x: 0.66, y: 0.74)
+            c.scaleBy(x: 0.66, y: 0.98)
             c.translateBy(x: -180, y: -238)
         }
         look.top.drawBehind(with: p)

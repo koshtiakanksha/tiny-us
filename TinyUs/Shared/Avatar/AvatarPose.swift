@@ -58,7 +58,7 @@ nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
             drawPillow(p)
         case .walking:
             drawGround(p)
-            place(p, 160, 8 - (1 - cos(p.step * 2)) * 1.6, 0.83, 0.83, from: 178, 6)
+            place(p, 160, 8 - (1 - cos(p.step * 2)) * 1.6, 0.795, 0.795, from: 178, 6)
         case .stretching:
             place(p, 160, 314, turn: sin(p.time * 0.9) * 0.05 * p.reach, 0.86, 0.86 * (1 + p.reach * 0.03), from: 180, 306)
         default: break
@@ -263,7 +263,7 @@ nonisolated private struct Gait {
     /// The part of a step that the foot is on the ground.
     static let stands = 0.56
     /// How fast the grass has to go by, so that the standing foot never slides.
-    static let ground = stride * 2 * 0.83 / stands * AvatarPen.pace / (2 * .pi)
+    static let ground = stride * 2 * 0.795 / stands * AvatarPen.pace / (2 * .pi)
 
     let x, up, turn: Double
 
@@ -287,6 +287,8 @@ nonisolated private struct Gait {
 /// Seen a little from the side. The far leg is half a step behind, and darker.
 nonisolated private func drawLegs(_ p: AvatarPen) {
     let trousers: Ink = 0x4b4f66, shoes: Ink = 0xd8cdc0, night: Ink = 0x1d191b
+    p.c.saveGState()
+    p.c.translateBy(x: 0, y: 16)
     for (x, isFar) in [(189.0, true), (173, false)] {
         let g = Gait(p.step, later: isFar ? 0.5 : 0)
         let fx = x + g.x, fy = 344 - g.up - max(0, g.turn) * 7
@@ -305,14 +307,15 @@ nonisolated private func drawLegs(_ p: AvatarPen) {
     let hips = "M148 258Q147 286 155 293H208Q216 286 214 258Z"
     p.line(hips, .outline, 4.4)
     p.fill(hips, trousers)
+    p.c.restoreGState()
 }
 
 /// Each arm goes forward when the leg on its side goes back.
 nonisolated private func swing(_ p: AvatarPen, right: Bool) {
     let a = -cos(p.step + (right ? .pi : 0)), x = right ? 214.0 : 146
-    let hx = x + (right ? 5 : -5) + a * 13, hy = 299 - max(0, a) * 7
+    let hx = x + (right ? 5 : -5) + a * 13, hy = 309 - max(0, a) * 8
     p.hand(hx + a * 4, hy + 9, turn: -a * 0.35, size: 0.78, flipped: right)
-    p.forearm([[x, 254], [x + (right ? 4 : -7) + a * 3, 277], [hx, hy]], 25)
+    p.forearm([[x, 254], [x + (right ? 4 : -7) + a * 3, 281], [hx, hy]], 25)
 }
 
 // MARK: - Working and scrolling
@@ -344,6 +347,13 @@ nonisolated private func drawPhone(_ p: AvatarPen) {
     p.forearm([[70, 346], [74, 276], [104, 222]])
     p.hand(112, 202, turn: 0.35, size: 1.08)
     p.forearm([[300, 346], [268, 300], [228, 284]])
+    // The thumb belongs to the hand and reaches around the edge to the screen.
+    // It pushes up quickly and comes back slowly.
+    let swipe = (p.time * 1.1).truncatingRemainder(dividingBy: 1)
+    let u = swipe < 0.4 ? AvatarPen.ease(swipe / 0.4) : 1 - AvatarPen.ease((swipe - 0.4) / 0.6)
+    let thumb = p.arc(238, 270, 251 - u * 2, 257 - u * 7, 229 - u, 246 - u * 11)
+    p.line(thumb, .outline, 14)
+    p.line(thumb, p.skin.base, 9.8)
     p.c.saveGState()
     p.c.translateBy(x: 212, y: 250)
     p.c.rotate(by: -0.16)
@@ -356,12 +366,6 @@ nonisolated private func drawPhone(_ p: AvatarPen) {
     p.fill(p.dot(-6, -23, 2.6), 0x8b90a6)
     p.c.restoreGState()
     p.hand(232, 274, turn: -0.5, size: 1.05, flipped: true)
-    // The thumb pushes up quickly and comes back slowly.
-    let swipe = (p.time * 1.1).truncatingRemainder(dividingBy: 1)
-    let u = swipe < 0.4 ? AvatarPen.ease(swipe / 0.4) : 1 - AvatarPen.ease((swipe - 0.4) / 0.6)
-    let thumb = p.straight(196, 268 - u * 13, 183, 257 - u * 13)
-    p.line(thumb, .outline, 13.5)
-    p.line(thumb, p.skin.base, 9.5)
 }
 
 nonisolated private func drawHeart(_ p: AvatarPen) {
