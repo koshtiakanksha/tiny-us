@@ -127,6 +127,7 @@ struct ContentView: View {
             }
         }
         .task(id: isAwake) { await followTheDay() }
+        .task(id: isAwake) { await playMoments() }
         .onChange(of: motion.movement) { follow() }
         .onChange(of: phone.news) {
             follow()
@@ -278,6 +279,19 @@ struct ContentView: View {
             motion.update()
             follow()
             guard (try? await Task.sleep(for: .seconds(15))) != nil else { return }
+        }
+    }
+
+    /// Each time you look she is doing something else, and now and then she
+    /// just hangs out.
+    private func playMoments() async {
+        while isAwake, !Task.isCancelled {
+            withAnimation(.easeInOut(duration: 0.5)) { player.startMoment() }
+            guard (try? await Task.sleep(for: .seconds(9))) != nil else { return }
+            // With Reduce Motion she stays as she is.
+            if reduceMotion { return }
+            withAnimation(.easeInOut(duration: 0.5)) { player.endMoment() }
+            guard (try? await Task.sleep(for: .seconds(4))) != nil else { return }
         }
     }
 

@@ -14,12 +14,13 @@ nonisolated enum Drink: String, Codable, CaseIterable, Sendable { case coffee, c
 nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
     /// Calm is hanging out with closed eyes.
     case hanging, calm, sleeping, drinking(Drink), walking, stretching, working, scrolling
+    case moment(Moment)
 
     static let all: [AvatarPose] = [.hanging, .calm, .sleeping, .walking, .stretching, .working, .scrolling]
-        + Drink.allCases.map { .drinking($0) }
+        + Drink.allCases.map { .drinking($0) } + Moment.allCases.map { .moment($0) }
 
-    enum Eyes { case open, down, shut }
-    enum Mouth { case smile, asleep, yawn }
+    enum Eyes { case open, down, shut, up, side, wink }
+    enum Mouth { case smile, asleep, yawn, grin, pout, gum }
 
     func eyes(_ p: AvatarPen) -> Eyes {
         switch self {
@@ -27,6 +28,14 @@ nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
         case .calm, .sleeping, .stretching: .shut
         case .drinking: p.sip > 0.55 ? .shut : .down
         case .working, .scrolling: .down
+        case .moment(let moment):
+            switch moment {
+            case .selfie: .side
+            case .music: .shut
+            case .pouting, .daydreaming: .up
+            case .posing: .wink
+            case .bubblegum: p.gum > 0.5 ? .down : .open
+            }
         }
     }
 
@@ -34,6 +43,9 @@ nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
         switch self {
         case .sleeping: bops ? .smile : .asleep
         case .stretching: p.reach > 0.6 ? .yawn : .smile
+        case .moment(.selfie), .moment(.posing): .grin
+        case .moment(.pouting): .pout
+        case .moment(.bubblegum): .gum
         default: .smile
         }
     }
@@ -61,6 +73,7 @@ nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
             place(p, 160, 8 - (1 - cos(p.step * 2)) * 1.6, 0.795, 0.795, from: 178, 6)
         case .stretching:
             place(p, 160, 314, turn: sin(p.time * 0.9) * 0.05 * p.reach, 0.86, 0.86 * (1 + p.reach * 0.03), from: 180, 306)
+        case .moment(let moment): moment.begin(p)
         default: break
         }
         c.setLineCap(.round)
@@ -97,6 +110,7 @@ nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
         case .drinking(let drink): cut(p) { drawDrink(drink, p) }
         case .working: cut(p) { drawLaptop(p) }
         case .scrolling: cut(p) { drawPhone(p) }; drawHeart(p)
+        case .moment(let moment): moment.finish(p)
         default: break
         }
     }
@@ -139,7 +153,7 @@ nonisolated extension AvatarPen {
 
 nonisolated private func at(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x, y: y) }
 
-nonisolated private func place(_ p: AvatarPen, _ x: Double, _ y: Double, turn: Double = 0, _ sx: Double, _ sy: Double, from fx: Double, _ fy: Double) {
+nonisolated func place(_ p: AvatarPen, _ x: Double, _ y: Double, turn: Double = 0, _ sx: Double, _ sy: Double, from fx: Double, _ fy: Double) {
     p.c.translateBy(x: x, y: y)
     p.c.rotate(by: turn)
     p.c.scaleBy(x: sx, y: sy)
@@ -147,7 +161,7 @@ nonisolated private func place(_ p: AvatarPen, _ x: Double, _ y: Double, turn: D
 }
 
 /// Poses end in the same flat line as the body.
-nonisolated private func cut(_ p: AvatarPen, _ draw: () -> Void) {
+nonisolated func cut(_ p: AvatarPen, _ draw: () -> Void) {
     p.within(CGPath(rect: CGRect(x: -100, y: -200, width: 520, height: 506), transform: nil), draw)
 }
 

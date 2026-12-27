@@ -14,6 +14,9 @@ final class Player {
     private(set) var activity: Activity
     /// The mood being played, or nil.
     private(set) var mood: Mood?
+    /// The little thing she does while hanging out, or nil.
+    private(set) var moment: Moment?
+    private var moments = Bag(Moment.allCases)
     /// The current page. Hidden while she is still.
     private(set) var page: Page
     private(set) var isPlaying = false
@@ -21,13 +24,13 @@ final class Player {
     var reduceMotion = false
 
     /// How she looks when nothing is playing.
-    var stillPage: Page { character.book(for: activity).still }
+    var stillPage: Page { (moment.map(character.book(for:)) ?? character.book(for: activity)).still }
 
     private var character: any TinyCharacter
     private let store: ActivityStore
     private let pageTime: Duration
     private let settleTime: Duration
-    private var bag = MoodBag()
+    private var bag = Bag(Mood.allCases)
     private var playing: Task<Void, Never>?
     /// The crown moved, but the choice isn't saved yet.
     private var isTurning = false
@@ -62,9 +65,25 @@ final class Player {
         guard new != activity, mood == nil, !isTurning else { return }
         playing?.cancel()
         isPlaying = false
+        moment = nil
         activity = new
         page = stillPage
         playActivity()
+    }
+
+    /// Something else each time, but only when nothing else is going on.
+    func startMoment() {
+        guard activity == .hangingOut, mood == nil, !isTurning else { return }
+        let next = moments.next()
+        moment = next
+        play(character.book(for: next))
+        if !isPlaying { page = stillPage }
+    }
+
+    func endMoment() {
+        guard moment != nil, mood == nil else { return }
+        moment = nil
+        if !isPlaying { page = stillPage }
     }
 
     /// Stickers or avatar, with or without headphones. She changes at once and
@@ -106,6 +125,7 @@ final class Player {
         playing?.cancel()
         mood = nil
         isPlaying = false
+        moment = nil
         activity = new
         page = stillPage
         isTurning = true

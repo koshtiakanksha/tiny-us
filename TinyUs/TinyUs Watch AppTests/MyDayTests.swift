@@ -120,6 +120,43 @@ struct MyDayTests {
         #expect(player.activity == .walking)
     }
 
+    @Test func momentsOnlyHappenWhileHangingOut() {
+        let store = ActivityStore(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        store.save(.working)
+        let player = Player(character: AvatarCharacter(look: .female), store: store)
+        player.startMoment()
+        #expect(player.moment == nil)
+        player.turn(to: .hangingOut)
+        player.stop()
+
+        // Each one comes once before any repeats.
+        var seen: [Moment] = []
+        for _ in Moment.allCases {
+            player.startMoment()
+            if let moment = player.moment {
+                seen.append(moment)
+                #expect(player.page == .avatar(.female, .moment(moment)))
+            }
+            player.endMoment()
+            #expect(player.page == .avatar(.female, .hanging))
+        }
+        #expect(Set(seen).count == Moment.allCases.count)
+
+        // Scrolling ends it at once.
+        player.startMoment()
+        player.follow(phone: PhoneNews(scrollingSince: .now + 1))
+        #expect(player.moment == nil)
+        #expect(player.page == .avatar(.female, .scrolling))
+    }
+
+    @Test func stickersHaveMomentsToo() {
+        for moment in Moment.allCases {
+            let book = StickerCharacter().book(for: moment)
+            #expect(!book.pages.isEmpty)
+            #expect(book.still == StickerCharacter().book(for: Activity.hangingOut).still)
+        }
+    }
+
     @Test func tappingRightAfterTheCrownKeepsTheChoice() {
         let store = ActivityStore(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
         let player = Player(store: store)

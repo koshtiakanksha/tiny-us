@@ -85,6 +85,9 @@ nonisolated final class AvatarPen {
     var sip: Double { Self.lift(time, 1.1, 1.5, 1.1, 2.6) }
     var reach: Double { Self.lift(time, 1.4, 2.2, 1.4, 1.2) }
 
+    /// How big the bubble of gum is.
+    var gum: Double { Self.lift(time, 2.2, 1, 0.7, 1.6) }
+
     /// Starts and ends softly.
     static func ease(_ x: Double) -> Double {
         let x = min(1, max(0, x))

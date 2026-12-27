@@ -30,6 +30,8 @@ struct FlipBook {
 protocol TinyCharacter {
     func book(for activity: Activity) -> FlipBook
     func book(for mood: Mood) -> FlipBook
+    /// A little moment, when nothing else is going on.
+    func book(for moment: Moment) -> FlipBook
 }
 
 struct StickerCharacter: TinyCharacter {
@@ -75,6 +77,23 @@ struct StickerCharacter: TinyCharacter {
         book(for: mood, endingOn: Mood.frameCount - 1)
     }
 
+    func book(for moment: Moment) -> FlipBook {
+        let atRest = book(for: Activity.hangingOut)
+        // The headphones only fit the picture she rests on.
+        guard !hasHeadphones else { return atRest }
+        let mood: Mood = switch moment {
+        case .selfie: .bigOne
+        case .music: .moment
+        case .pouting: .avoidedIt
+        case .posing: .treat
+        case .bubblegum: .funny
+        case .daydreaming: .rest
+        }
+        var book = book(for: mood)
+        book.still = atRest.still
+        return book
+    }
+
     private func book(for mood: Mood, endingOn last: Int) -> FlipBook {
         FlipBook(
             pages: (0..<Mood.frameCount).map { .sticker(mood.picture($0)) },
@@ -102,6 +121,11 @@ struct AvatarCharacter: TinyCharacter {
         // Her faces for the moods come later. Until then she stays herself.
         let pages = Array(repeating: Page.avatar(look, .hanging), count: Mood.frameCount)
         return FlipBook(pages: pages, still: pages[0], onlyPage: pages[0])
+    }
+
+    func book(for moment: Moment) -> FlipBook {
+        let page = Page.avatar(look, .moment(moment))
+        return FlipBook(pages: [], still: page, onlyPage: page)
     }
 
     private func pose(for activity: Activity) -> AvatarPose {

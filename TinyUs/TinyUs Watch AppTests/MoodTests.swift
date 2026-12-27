@@ -19,7 +19,7 @@ struct MoodTests {
     @Test func allMoodsShowBeforeAnyRepeats() {
         // The order is random, so try many times.
         for _ in 0..<200 {
-            var bag = MoodBag()
+            var bag = Bag(Mood.allCases)
             let first = (0..<8).map { _ in bag.next() }
             let second = (0..<8).map { _ in bag.next() }
             #expect(Set(first).count == 8)

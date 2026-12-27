@@ -346,6 +346,27 @@ const POSE={
    c.restore()},
   after({c,line,fill,t}){const u=t*.22%1,x=262+Math.sin(u*7)*6,y=216-u*70,d=`M${x} ${y+9}C${x-14} ${y-1} ${x-9} ${y-11} ${x} ${y-4}C${x+9} ${y-11} ${x+14} ${y-1} ${x} ${y+9}Z`;c.save();c.globalAlpha=.8*Math.sin(u*Math.PI);fill(d,'#b98f8f');c.restore()}},
 }
+// ---------- little moments. When nothing else is going on, they do one of these ----------
+function peace(k,x,y,turn=0,size=1,flip=1){const {c,line,skin}=k;c.save();c.translate(x,y);c.rotate(turn);c.scale(size*flip,size)
+ const f='M-6 -8L-13 -35M4 -10L11 -36';line(f,LINE,15);line(f,skin,10.6);c.restore();hand(k,x,y,turn,size,flip)}
+Object.assign(POSE,{
+ selfie:{name:'Selfie',moment:1,eyes:'side',mouth:'grin',
+  place(c,k){c.translate(148,314);c.rotate(-.05+Math.sin(k.t*.9)*.015);c.scale(.9,.9);c.translate(-180,-306)},
+  front(k){const {c,line,fill,glow,within,t}=k,y=Math.sin(t*1.1)*2;c.save();cut(c);forearm(k,[[288,352],[336,278],[318,186+y]]);forearm(k,[[70,346],[62,284],[92,238]]);c.restore()
+   c.save();c.translate(306,132+y);c.rotate(.2);const f=new Path2D();f.roundRect(-20,-37,40,74,8);line(f,LINE,4.6);fill(f,'#5d6275');within(f,()=>glow(-8,-22,42,'#9aa0b8','88'));const e=new Path2D();e.roundRect(-15,-32,15,15,4.5);fill(e,'#3b3e4d');const o=new Path2D();o.arc(-7.5,-24.5,3.4,0,7);fill(o,'#8b90a6');c.restore()
+   hand(k,314,168+y,-.2,1,-1);peace(k,96,226,-.2,.95)}},
+ listening:{name:'Music',moment:1,eyes:'shut',music:1},
+ pouting:{name:'Pouting',moment:1,eyes:'up',mouth:'pout',
+  front(k){const {c}=k,b=k.slow*1.2;c.save();cut(c);forearm(k,[[296,340],[270,296+b],[150,284+b]]);hand(k,140,283+b,-1.4,.95);forearm(k,[[66,340],[98,300+b],[226,276+b]]);hand(k,236,273+b,1.3,.95);c.restore()}},
+ posing:{name:'Posing',moment:1,eyes:'wink',mouth:'grin',
+  place(c,k){c.translate(160,314);c.rotate(.05+Math.sin(k.t*1.1)*.03);c.scale(.94,.94);c.translate(-172,-306)},
+  front(k){const {c}=k;c.save();cut(c);forearm(k,[[286,350],[312,284],[278,222]]);c.restore();peace(k,268,206,-.55,1.05)}},
+ bubblegum:{name:'Bubblegum',moment:1,eyes:({gum})=>gum>.5?'down':'open',mouth:'gum'},
+ daydreaming:{name:'Daydreaming',moment:1,eyes:'up',
+  front(k){const {c}=k;c.save();cut(c);forearm(k,[[62,346],[74,284],[112,222]]);forearm(k,[[306,346],[294,278],[250,212]]);c.restore();hand(k,119,205,.4,1.08);hand(k,244,196,-.4,1.08,-1)},
+  after({c,line,fill,t}){const b=Math.sin(t*.8)*2,ink='#bdb2d0';c.save();c.globalAlpha=.8;for(const [x,y,r] of [[238,82,3],[248,68,4.6]]){const o=new Path2D();o.arc(x,y+b*.5,r,0,7);fill(o,ink)}
+   const o=new Path2D();for(const [x,y,r] of [[258,44,10],[272,36,13],[287,42,11],[273,48,12]]){o.moveTo(x+r,y+b);o.arc(x,y+b,r,0,7)}fill(o,ink);fill(`M273 ${53+b}C263 ${45+b} 265 ${37+b} 273 ${41+b}C281 ${37+b} 283 ${45+b} 273 ${53+b}Z`,'#a8707c');c.restore()}},
+})
 const TROUSERS='#4b4f66',SHOES='#d8cdc0'
 // One step: the foot stands still on the ground, which moves back under them, then lifts and swings forward.
 const STRIDE=21,STANDS=.56,PACE=5.2,GROUND=STRIDE*2*.795/STANDS*PACE/(2*Math.PI)
@@ -379,14 +400,14 @@ function headphones({c,line,fill,glow,within},top=14){
 function notes({line,fill,c,t}){for(let i=0;i<2;i++){const u=(t*.17+i/2)%1,x=262+u*26+Math.sin(u*6+i)*4,y=78-u*54;c.save();c.globalAlpha=.75*Math.sin(u*Math.PI);const o=new Path2D();o.ellipse(x,y,4.6,3.5,-.35,0,7);fill(o,'#cfc4e6');line(`M${x+4} ${y-1}V${y-16}Q${x+10} ${y-13} ${x+10} ${y-7}`,'#cfc4e6',2.2);c.restore()}}
 
 function draw(c,look,time,doing='hanging',music=false){
- const pose=POSE[doing],bops=music&&doing==='sleeping',a={drink:'coffee',...START[look.body||'female'],...look,lashes:look.lashes==='long'}
+ const pose=POSE[doing],wears=music||pose.music,bops=wears&&(doing==='sleeping'||doing==='listening'),a={drink:'coffee',...START[look.body||'female'],...look,lashes:look.lashes==='long'}
  if(pose.bare){a.glasses='none';if(!HAT[a.hat].hidesHair)a.hat='none'}
  const body=BODY[a.body],hat=HAT[a.hat],style=hat.hidesHair?hat:HAIR[a.hair],iris=COLOURS.eyeColour[1][a.eyeColour]
  const [skin,skinDark,blush]=skinTones(COLOURS.skin[1][a.skin]),[hair,hairDark,hairLight]=hairTones(COLOURS.hairColour[1][a.hairColour]),[cloth,clothDark,clothLight]=clothTones(COLOURS.clothColour[1][a.clothColour])
  // A scarf or turban is a lighter shade of the clothes, so the two don't melt together
  const [scarf,scarfDark,scarfLight]=clothTones(mix(COLOURS.clothColour[1][a.clothColour],'#efe2d2',.3))
  const t=time+(a.seed||0)*1.7, slow=Math.sin(t*1.15*(pose.slow||1)), sway=Math.sin(t*.8)*(pose.slow?.35:1)
- const step=t*PACE, sip=lift(t,1.1,1.5,1.1,2.6), reach=lift(t,1.4,2.2,1.4,1.2)
+ const step=t*PACE, sip=lift(t,1.1,1.5,1.1,2.6), reach=lift(t,1.4,2.2,1.4,1.2), gum=lift(t,2.2,1,.7,1.6)
  const late=y=>Math.sin(t*.8-.5-(y-60)/170)               // hair follows the head a moment later
  const warp=([x,y])=>{const k=Math.max(0,(y-70)/230);return[x+late(y)*7*k*k**.3,y]}
  const P=d=>new Path2D(d)
@@ -416,7 +437,7 @@ function draw(c,look,time,doing='hanging',music=false){
  }
  const blob=(pts,move=1)=>{const d=new Path2D();smooth(move?pts.map(warp):pts).forEach((q,i)=>i?d.lineTo(...q):d.moveTo(...q));d.closePath();return d}
  const mass=pts=>{const d=blob(pts);line(d,'#120d0e',2,.6);fill(d,hairDark)}
- const k={c,t,step,sip,reach,P,fill,line,glow,within,smooth,lock,blob,mass,warp,late,sway,skin,skinDark,hair,hairDark,hairLight,cloth,clothDark,clothLight,scarf,scarfDark,scarfLight}
+ const k={c,t,step,sip,reach,gum,slow,P,fill,line,glow,within,smooth,lock,blob,mass,warp,late,sway,skin,skinDark,hair,hairDark,hairLight,cloth,clothDark,clothLight,scarf,scarfDark,scarfLight}
  const ask=v=>typeof v==='function'?v(k):v,eyes=ask(pose.eyes)||'open',mouth=bops?'smile':ask(pose.mouth)||'smile'
  c.clearRect(0,0,320,320);c.save();pose.ground?.(k);pose.place?.(c,k);pose.behind?.(k)
  // Resting with music: a gentle nod
@@ -461,11 +482,11 @@ function draw(c,look,time,doing='hanging',music=false){
  })
  c.save();if(a.beard==='full'){c.translate(183,150);c.scale(body.jaw,1.01);c.translate(-183,-150)}BEARD[a.beard].on?.(k);c.restore()
  // eyes. The whole eye squashes towards its lower edge to blink
- const beat=(t%4.3)/4.3*4.3,blink=beat<.2?Math.sin(beat/.2*Math.PI):0,close=eyes==='shut'?1:eyes==='down'?Math.max(blink,.3):blink,look2=eyes==='down'?6:0
+ const beat=(t%4.3)/4.3*4.3,blink=beat<.2?Math.sin(beat/.2*Math.PI):0,close=eyes==='shut'?1:eyes==='down'?Math.max(blink,.3):blink,[lookX,look2]={down:[0,6],up:[3,-6],side:[6,-3]}[eyes]||[0,0]
  const eye=(shape,lid,wing,ix,iy,hx,hy,by,shut)=>{
-  if(close>.7){line(shut[0],LINE,4);if(a.lashes)line(shut[1],LINE,1.7);return}
+  if(close>.7||eyes==='wink'&&ix>180){line(shut[0],LINE,4);if(a.lashes)line(shut[1],LINE,1.7);return}
   c.save();c.translate(0,by);c.scale(1,1-close*.9);c.translate(0,-by)
-  iy+=look2;hy+=look2
+  iy+=look2;hy+=look2;ix+=lookX;hx+=lookX
   const d=P(shape);fill(d,'#f6efeb')
   within(d,()=>{
    const o=new Path2D();o.ellipse(ix,iy,17.5,19,0,0,7);const g=c.createLinearGradient(0,iy-17,0,iy+17);g.addColorStop(0,'#1d100e');g.addColorStop(.42,mix(iris,'#1d100e',.62));g.addColorStop(1,mix(iris,'#ffd9a8',.16));fill(o,g);line(o,'#1d100e',2)
@@ -486,14 +507,18 @@ function draw(c,look,time,doing='hanging',music=false){
  // mouth
  const lip=LIPS[a.lips].colour;if(lip){fill('M173 183Q181 177.500 187 181Q193 176 202 178.500Q196 191 187.500 192Q178 191 173 183Z',lip);line('M181 188Q188 190 194 186','#fff',1.6,.25)}
  else fill('M176 185Q189 190 200 181Q194 191 187 191Q180 191 176 185Z',blush+'99') 
- if(mouth==='yawn'){const o=new Path2D();o.ellipse(188,187,8.5,10.5,-.15,0,7);fill(o,'#6b2f30');line(o,LINE,2.4);within(o,()=>{const g=new Path2D();g.ellipse(188,196,7,5,0,0,7);fill(g,'#c77a78')})}
+ if(mouth==='grin'){const d='M171 180Q188 187 204 175Q204 195 190 197Q175 197 171 180Z';fill(d,'#6b2f30');within(P(d),()=>{fill('M168 176Q188 190 208 172V181Q188 195 168 186Z','#efe6e0');const g=new Path2D();g.ellipse(190,197,9,5,0,0,7);fill(g,'#c77a78')});line(d,LINE,2.4)}
+ else if(mouth==='pout'){glow(141,184,19,blush,'88');glow(229,170,17,blush,'88');fill('M178 188Q182 179 188 182Q194 177 199 184Q196 192 188 192Q181 193 178 188Z',lip||mix(skin,blush,.75));line('M179 188Q188 181 199 185',LINE,2.4);line('M184 197Q189 199 194 196',skinDark,2,.8)}
+ else if(mouth==='yawn'){const o=new Path2D();o.ellipse(188,187,8.5,10.5,-.15,0,7);fill(o,'#6b2f30');line(o,LINE,2.4);within(o,()=>{const g=new Path2D();g.ellipse(188,196,7,5,0,0,7);fill(g,'#c77a78')})}
  else if(mouth==='asleep')line('M180 184Q188 188 196 182',LINE,2.4)
  else{line('M174 183Q188 189 201 179',LINE,2.4);if(a.beard!=='full')line('M173.500 183h.1M201.500 178.500h.1',LINE,4)}
  if(ear)for(const [x,y] of [[107,187],[251,175]])EARRINGS[a.earrings].on?.(k,x,y)
  GLASSES[a.glasses].on?.(k)
  c.save();under();style.front?.(k);c.restore()
  if(!hat.hidesHair)hat.front?.(k)
- if(music)headphones(k,a.hat==='none'?BAND[a.hair]:14)
+ // The bubble is in front of a scarf
+ if(mouth==='gum'){const r=3+gum*22,o=new Path2D();o.arc(189,184+r*.45,r,0,7);line(o,LINE,4);fill(o,'#c495a2');within(o,()=>glow(189-r*.35,184+r*.1,r*.8,'#f0d5dc','99'))}
+ if(wears)headphones(k,a.hat==='none'?BAND[a.hair]:14)
  c.restore()
  pose.front?.(k,a);bops?notes(k):pose.after?.(k,a)
  c.restore()

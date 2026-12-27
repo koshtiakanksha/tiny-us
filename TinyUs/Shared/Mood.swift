@@ -33,19 +33,22 @@ enum Mood: String, CaseIterable {
     }
 }
 
-/// Like drawing names from a bag: every mood comes out once before any repeats.
-struct MoodBag {
-    private var left: [Mood] = []
-    private var last: Mood?
+/// Like drawing names from a bag: everything comes out once before any repeats.
+struct Bag<Item: Equatable> {
+    private let all: [Item]
+    private var left: [Item] = []
+    private var last: Item?
 
-    mutating func next() -> Mood {
+    init(_ all: [Item]) { self.all = all }
+
+    mutating func next() -> Item {
         if left.isEmpty {
-            left = Mood.allCases.shuffled()
-            // Don't start a new bag with the mood she just showed.
+            left = all.shuffled()
+            // Don't start a new bag with the one that just came out.
             if left.last == last { left.swapAt(0, left.count - 1) }
         }
-        let mood = left.removeLast()
-        last = mood
-        return mood
+        let item = left.removeLast()
+        last = item
+        return item
     }
 }
