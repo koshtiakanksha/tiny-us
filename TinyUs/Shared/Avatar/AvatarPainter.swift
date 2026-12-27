@@ -14,7 +14,12 @@ nonisolated enum AvatarPainter {
     static let stillTime = 1.5
 
     /// A see-through picture of `pixels` by `pixels`.
-    static func picture(of look: AvatarLook, doing pose: AvatarPose = .hanging, at time: Double, pixels: Int) -> CGImage? {
+    static func picture(of look: AvatarLook, doing pose: AvatarPose = .hanging, headphones: Bool = false, at time: Double, pixels: Int) -> CGImage? {
+        page(pixels: pixels) { draw(look, doing: pose, headphones: headphones, at: time, in: $0) }
+    }
+
+    /// An empty page in the size of a sticker, to draw on.
+    static func page(pixels: Int, _ draw: (CGContext) -> Void) -> CGImage? {
         guard let page = CGContext(
             data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0,
             space: Ink.space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
@@ -23,21 +28,24 @@ nonisolated enum AvatarPainter {
         let scale = Double(pixels) / 320
         page.translateBy(x: 0, y: Double(pixels))
         page.scaleBy(x: scale, y: -scale)
-        draw(look, doing: pose, at: time, in: page)
+        draw(page)
         return page.makeImage()
     }
 
-    static func draw(_ look: AvatarLook, doing pose: AvatarPose = .hanging, at time: Double, in c: CGContext) {
+    static func draw(_ look: AvatarLook, doing pose: AvatarPose = .hanging, headphones: Bool = false, at time: Double, in c: CGContext) {
         let look = pose.dressed(look)
         let p = AvatarPen(c, look: look, pose: pose, time: time)
         let hat = look.hat
+        // Resting with music: a gentle nod.
+        let bops = headphones && pose == .sleeping
+        let nod = bops ? sin(time * 3.4) : 0
 
         /// Everything that sways with the head.
         func withHead(_ draw: () -> Void) {
             c.saveGState()
             c.translateBy(x: 183, y: 214)
-            c.rotate(by: p.sway * 0.022)
-            c.translateBy(x: -183, y: -214 + p.breath * 1.1)
+            c.rotate(by: p.sway * 0.022 + nod * 0.035)
+            c.translateBy(x: -183, y: -214 + p.breath * 1.1 + nod * 1.6)
             draw()
             c.restoreGState()
         }
@@ -60,11 +68,12 @@ nonisolated enum AvatarPainter {
         pose.drawNearArm(p)
         withHead { hair(.over) }
         withHead {
-            drawFace(look, p, pose: pose, blink: blink(at: time))
+            drawFace(look, p, pose: pose, bops: bops, blink: blink(at: time))
             hair(.front)
             if !hat.hidesHair { hat.draw(.front, with: p) }
+            if headphones { Headphones.draw(p, top: Headphones.top(for: look)) }
         }
-        pose.finish(p)
+        pose.finish(p, bops: bops)
         c.restoreGState()
     }
 
@@ -117,7 +126,7 @@ nonisolated enum AvatarPainter {
     private static let femaleFace = "M115 118C110 150 112 172 124 188C140 206 162 213 184 213C210 212 232 201 241 186C248 172 247 146 242 122C240 68 218 41 179 41C139 41 115 70 115 118Z"
     private static let maleFace = "M114 118C109 150 109 174 118 193C132 211 160 217 184 217C212 216 238 206 247 190C252 174 249 146 243 120C241 68 218 41 179 41C139 41 114 70 114 118Z"
 
-    private static func drawFace(_ look: AvatarLook, _ p: AvatarPen, pose: AvatarPose, blink: Double) {
+    private static func drawFace(_ look: AvatarLook, _ p: AvatarPen, pose: AvatarPose, bops: Bool, blink: Double) {
         let c = p.c, eyes = pose.eyes(p)
         let blink = eyes == .shut ? 1 : eyes == .down ? max(blink, 0.3) : blink
         let isMale = look.body == .male
@@ -157,7 +166,7 @@ nonisolated enum AvatarPainter {
         p.line("M126 138C134 131 148 131 159 139M195 133C199 121 212 116 226 119", p.skin.dark, 1.6, 0.85)
         drawBrows(look, p, lift: blink * 1.5 + p.breath * 0.3)
         p.line("M184 166Q188 169 191 165", p.skin.dark, 2.4)
-        drawMouth(look, p, pose.mouth(p))
+        drawMouth(look, p, pose.mouth(p, bops: bops))
         if ear > 0 { look.earrings.draw(with: p) }
         look.glasses.draw(with: p)
     }

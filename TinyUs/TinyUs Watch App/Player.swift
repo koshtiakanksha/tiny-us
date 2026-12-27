@@ -43,7 +43,7 @@ final class Player {
         self.pageTime = pageTime
         self.settleTime = settleTime
         // Something you picked less than an hour ago, or else what your day says.
-        let saved = store.chosen() ?? MyDay.load(from: store.defaults).activity(at: .now)
+        let saved = MyDay.load(from: store.defaults).activity(at: .now, pick: store.pick())
         activity = saved
         page = character.book(for: saved).still
     }
@@ -54,10 +54,12 @@ final class Player {
         play(character.book(for: activity))
     }
 
-    /// Your day goes on: she changes by herself, unless you picked something in
-    /// the last hour, or a mood is showing. Nothing is saved.
-    func follow(_ new: Activity) {
-        guard new != activity, mood == nil, !isTurning, store.chosen() == nil else { return }
+    /// Your day goes on, and she changes by herself. What you picked stays saved,
+    /// so she can go back to it. A mood or a turning crown is left alone.
+    func follow(moving: Movement = .none, phone: PhoneNews? = nil, at now: Date = .now) {
+        let day = MyDay.load(from: store.defaults)
+        let new = day.activity(at: now, moving: moving, phone: phone, pick: store.pick(at: now))
+        guard new != activity, mood == nil, !isTurning else { return }
         playing?.cancel()
         isPlaying = false
         activity = new
@@ -65,8 +67,10 @@ final class Player {
         playActivity()
     }
 
-    /// Stickers or avatar. She changes at once and keeps her activity.
+    /// Stickers or avatar, with or without headphones. She changes at once and
+    /// keeps her activity.
     func become(_ new: any TinyCharacter) {
+        keepTurn()
         playing?.cancel()
         mood = nil
         isPlaying = false
@@ -75,6 +79,7 @@ final class Player {
     }
 
     func playNextMood() {
+        keepTurn()
         let next = bag.next()
         mood = next
         play(character.book(for: next))
@@ -85,7 +90,11 @@ final class Player {
         playing?.cancel()
         mood = nil
         isPlaying = false
-        // If the crown had only just stopped, keep that choice too.
+        keepTurn()
+    }
+
+    /// If the crown had only just stopped, keep that choice too.
+    private func keepTurn() {
         if isTurning { store.save(activity) }
         isTurning = false
     }

@@ -2,7 +2,7 @@
 //  WatchLink.swift
 //  TinyUs (iPhone)
 //
-//  Tells the watch that you picked up your phone, or put it down.
+//  Tells the watch when you pick up your phone, and when you wear headphones.
 //
 
 import Observation
@@ -14,9 +14,16 @@ final class WatchLink: NSObject, WCSessionDelegate {
 
     enum State { case connecting, ready, noWatchApp }
     private(set) var state = State.connecting
-    private(set) var isScrolling = false
 
-    @ObservationIgnored private var lastPickUp = Date.distantPast
+    /// Kept on the iPhone too, because Shortcuts often starts the app from nothing.
+    private(set) var news = WatchLink.saved() {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(news), forKey: Self.key) }
+    }
+    private static let key = "news"
+
+    private static func saved() -> PhoneNews {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(PhoneNews.self, from: $0) } ?? PhoneNews()
+    }
 
     func start() {
         guard WCSession.isSupported(), WCSession.default.delegate == nil else { return }
@@ -25,8 +32,8 @@ final class WatchLink: NSObject, WCSessionDelegate {
     }
 
     func pickUp() async {
-        lastPickUp = .now
-        await send(true)
+        news.scrollingSince = .now
+        await send()
     }
 
     func putDown() async {
@@ -34,20 +41,27 @@ final class WatchLink: NSObject, WCSessionDelegate {
         // order. So wait a moment, and stay on the phone if one was just opened.
         let asked = Date.now
         try? await Task.sleep(for: .seconds(1.5))
-        guard lastPickUp < asked - 1 else { return }
-        await send(false)
+        guard let since = news.scrollingSince, since < asked - 1 else { return }
+        news.scrollingSince = nil
+        await send()
     }
 
-    private func send(_ isScrolling: Bool) async {
+    func wear(headphones: Bool) async {
+        news.hasHeadphones = headphones
+        await send()
+    }
+
+    /// Always sends everything, because the watch only keeps the last message.
+    private func send() async {
         start()
         // Shortcuts can start the app from nothing, and the link takes a moment.
         for _ in 0..<50 where WCSession.default.activationState != .activated {
             try? await Task.sleep(for: .milliseconds(100))
         }
         guard WCSession.default.activationState == .activated else { return }
-        self.isScrolling = isScrolling
+        news.sent = .now
         // If this fails, she just carries on with her day. No error is shown.
-        try? WCSession.default.updateApplicationContext(PhoneNews(isScrolling: isScrolling).message)
+        try? WCSession.default.updateApplicationContext(news.message)
     }
 
     // Called on a background thread.

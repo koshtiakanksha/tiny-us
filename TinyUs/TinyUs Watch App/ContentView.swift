@@ -34,6 +34,7 @@ struct ContentView: View {
     @State private var remembered: NightThought?
     @State private var motion = MotionSense()
     @State private var phone = PhoneLink()
+    @State private var wearsHeadphones = false
     @AppStorage(ActivityStore.stickersKey, store: ActivityStore.shared) private var usesStickers = false
 
     private enum Question {
@@ -127,7 +128,13 @@ struct ContentView: View {
         }
         .task(id: isAwake) { await followTheDay() }
         .onChange(of: motion.movement) { follow() }
-        .onChange(of: phone.news) { follow() }
+        .onChange(of: phone.news) {
+            follow()
+            wear(phone.news?.hasHeadphones ?? false)
+        }
+        // Something may have changed while a mood was playing.
+        .onChange(of: player.mood) { if player.mood == nil { follow() } }
+        .environment(\.wearsHeadphones, wearsHeadphones)
         .task(id: isAwake) {
             // The hint leaves by itself, once it has really been on screen.
             guard isAwake, showsHint else { return }
@@ -170,6 +177,8 @@ struct ContentView: View {
 
     private var bubble: some View {
         BubbleView(page: player.page, still: player.stillPage, isPlaying: player.isPlaying)
+            // The stickers of the moods have no headphones, only the avatar does.
+            .environment(\.wearsHeadphones, wearsHeadphones && !(usesStickers && player.mood != nil))
             .onTapGesture { player.playNextMood() }
             .onLongPressGesture(minimumDuration: 0.6) { switchCharacter() }
             .gesture(
@@ -181,7 +190,7 @@ struct ContentView: View {
                 }
             )
             .accessibilityAddTraits(.isButton)
-            .accessibilityValue(player.mood?.rawValue ?? player.activity.rawValue)
+            .accessibilityValue((player.mood?.rawValue ?? player.activity.rawValue) + (wearsHeadphones ? ", with headphones" : ""))
             .accessibilityHint("Shows a mood.")
             .accessibilityAction(named: "Switch stickers and avatar") { switchCharacter() }
             .accessibilityAction(named: "Next activity") { step(by: 1) }
@@ -276,17 +285,26 @@ struct ContentView: View {
         // Not in the middle of something you do together.
         guard isAwake, breathing.phase == .idle, study.phase == .idle, grounding == nil, question == nil, !isSleeping else { return }
         withAnimation(.easeInOut(duration: 0.5)) {
-            player.follow(MyDay.load().activity(at: .now, moving: motion.movement, phone: phone.news))
+            player.follow(moving: motion.movement, phone: phone.news)
         }
         // The crown has to know where she is now.
         crown = Double(Activity.allCases.firstIndex(of: player.activity)!)
+    }
+
+    /// On top of whatever she is doing.
+    private func wear(_ headphones: Bool) {
+        guard headphones != wearsHeadphones else { return }
+        withAnimation(.easeInOut(duration: 0.4)) {
+            wearsHeadphones = headphones
+            player.become(chosenCharacter(usesStickers: usesStickers, hasHeadphones: headphones))
+        }
     }
 
     private func switchCharacter() {
         usesStickers.toggle()
         WKInterfaceDevice.current().play(.click)
         withAnimation(.easeInOut(duration: 0.4)) {
-            player.become(chosenCharacter(usesStickers: usesStickers))
+            player.become(chosenCharacter(usesStickers: usesStickers, hasHeadphones: wearsHeadphones))
         }
         WidgetCenter.shared.reloadTimelines(ofKind: FaceView.kind)
     }

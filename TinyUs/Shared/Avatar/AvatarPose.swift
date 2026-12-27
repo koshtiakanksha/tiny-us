@@ -30,9 +30,9 @@ nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
         }
     }
 
-    func mouth(_ p: AvatarPen) -> Mouth {
+    func mouth(_ p: AvatarPen, bops: Bool) -> Mouth {
         switch self {
-        case .sleeping: .asleep
+        case .sleeping: bops ? .smile : .asleep
         case .stretching: p.reach > 0.6 ? .yawn : .smile
         default: .smile
         }
@@ -89,9 +89,11 @@ nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
     }
 
     /// In front of everything.
-    func finish(_ p: AvatarPen) {
+    func finish(_ p: AvatarPen, bops: Bool) {
         switch self {
-        case .sleeping: drawBlanket(p); drawSnore(p)
+        case .sleeping:
+            drawBlanket(p)
+            if bops { Headphones.drawNotes(p) } else { drawSnore(p) }
         case .drinking(let drink): cut(p) { drawDrink(drink, p) }
         case .working: cut(p) { drawLaptop(p) }
         case .scrolling: cut(p) { drawPhone(p) }; drawHeart(p)

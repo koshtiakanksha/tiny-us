@@ -365,8 +365,21 @@ function legs(k){const {c,line,fill,step}=k;c.save();c.translate(0,16)
 function swing(k,side){const near=side<0,a=-Math.cos(k.step+(near?0:Math.PI)),x=near?146:214,hx=x+(near?-5:5)+a*13,hy=309-Math.max(0,a)*8
  hand(k,hx+a*4,hy+9,-a*.35,.78,near?1:-1);forearm(k,[[x,254],[x+(near?-7:4)+a*3,281],[hx,hy]],25)}
 
-function draw(c,look,time,doing='hanging'){
- const pose=POSE[doing],a={drink:'coffee',...START[look.body||'female'],...look,lashes:look.lashes==='long'}
+// ---------- headphones. Worn on top of anything, so they belong to no pose and no look ----------
+// The band rests on the hair, so it sits lower on flat hair
+const BAND={bald:38,buzz:32,bun:27,straight:20,short:22,quiff:18,bangs:22,ponytail:25}
+function headphones({c,line,fill,glow,within},top=14){
+ const band=`M107 160C100 98 128 ${top+3} 180 ${top}C234 ${top-3} 262 84 250 148`
+ line(band,LINE,15);line(band,'#8a83a0',10.4);line(`M112 118C116 74 140 ${top+12} 178 ${top+5}`,'#c3bdd3',2.6,.55)
+ for(const [x,y,turn,s] of [[108,172,-.1,1],[250,160,-.1,-1]]){c.save();c.translate(x,y);c.rotate(turn)
+  const pad=new Path2D();pad.ellipse(s*6,0,11,22,0,0,7);line(pad,LINE,4.4);fill(pad,'#4d485c')
+  const cup=new Path2D();cup.ellipse(-s*3,0,13,24,0,0,7);line(cup,LINE,4.4);fill(cup,'#8a83a0');within(cup,()=>glow(-s*3-5,-10,20,'#d3cde2','88'));c.restore()}
+}
+// Two little notes, instead of the z's
+function notes({line,fill,c,t}){for(let i=0;i<2;i++){const u=(t*.17+i/2)%1,x=262+u*26+Math.sin(u*6+i)*4,y=78-u*54;c.save();c.globalAlpha=.75*Math.sin(u*Math.PI);const o=new Path2D();o.ellipse(x,y,4.6,3.5,-.35,0,7);fill(o,'#cfc4e6');line(`M${x+4} ${y-1}V${y-16}Q${x+10} ${y-13} ${x+10} ${y-7}`,'#cfc4e6',2.2);c.restore()}}
+
+function draw(c,look,time,doing='hanging',music=false){
+ const pose=POSE[doing],bops=music&&doing==='sleeping',a={drink:'coffee',...START[look.body||'female'],...look,lashes:look.lashes==='long'}
  if(pose.bare){a.glasses='none';if(!HAT[a.hat].hidesHair)a.hat='none'}
  const body=BODY[a.body],hat=HAT[a.hat],style=hat.hidesHair?hat:HAIR[a.hair],iris=COLOURS.eyeColour[1][a.eyeColour]
  const [skin,skinDark,blush]=skinTones(COLOURS.skin[1][a.skin]),[hair,hairDark,hairLight]=hairTones(COLOURS.hairColour[1][a.hairColour]),[cloth,clothDark,clothLight]=clothTones(COLOURS.clothColour[1][a.clothColour])
@@ -404,9 +417,11 @@ function draw(c,look,time,doing='hanging'){
  const blob=(pts,move=1)=>{const d=new Path2D();smooth(move?pts.map(warp):pts).forEach((q,i)=>i?d.lineTo(...q):d.moveTo(...q));d.closePath();return d}
  const mass=pts=>{const d=blob(pts);line(d,'#120d0e',2,.6);fill(d,hairDark)}
  const k={c,t,step,sip,reach,P,fill,line,glow,within,smooth,lock,blob,mass,warp,late,sway,skin,skinDark,hair,hairDark,hairLight,cloth,clothDark,clothLight,scarf,scarfDark,scarfLight}
- const ask=v=>typeof v==='function'?v(k):v,eyes=ask(pose.eyes)||'open',mouth=ask(pose.mouth)||'smile'
+ const ask=v=>typeof v==='function'?v(k):v,eyes=ask(pose.eyes)||'open',mouth=bops?'smile':ask(pose.mouth)||'smile'
  c.clearRect(0,0,320,320);c.save();pose.ground?.(k);pose.place?.(c,k);pose.behind?.(k)
- const headMove=()=>{c.translate(183,214);c.rotate(sway*.022);c.translate(-183,-214+slow*1.1)}
+ // Resting with music: a gentle nod
+ const nod=bops?Math.sin(t*3.4):0
+ const headMove=()=>{c.translate(183,214);c.rotate(sway*.022+nod*.035);c.translate(-183,-214+slow*1.1+nod*1.6)}
  const under=()=>{if(hat.front&&!hat.hidesHair)c.clip(P(HATLINE))}
  const withHead=f=>{if(!f)return;c.save();headMove();under();f(k);c.restore()}
  withHead(style.back)
@@ -478,8 +493,9 @@ function draw(c,look,time,doing='hanging'){
  GLASSES[a.glasses].on?.(k)
  c.save();under();style.front?.(k);c.restore()
  if(!hat.hidesHair)hat.front?.(k)
+ if(music)headphones(k,a.hat==='none'?BAND[a.hair]:14)
  c.restore()
- pose.front?.(k,a);pose.after?.(k,a)
+ pose.front?.(k,a);bops?notes(k):pose.after?.(k,a)
  c.restore()
 }
 

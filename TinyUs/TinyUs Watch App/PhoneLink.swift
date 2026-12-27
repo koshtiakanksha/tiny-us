@@ -13,6 +13,12 @@ final class PhoneLink: NSObject, WCSessionDelegate {
     private(set) var news: PhoneNews?
 
     func start() {
+        #if DEBUG
+        // The simulators can't talk to each other, so a test can bring the news.
+        if news == nil, let test = UserDefaults.standard.string(forKey: "testNews") {
+            news = PhoneNews(scrollingSince: test.contains("scrolling") ? .now : nil, hasHeadphones: test.contains("headphones"), sent: .now)
+        }
+        #endif
         guard WCSession.isSupported(), WCSession.default.delegate == nil else { return }
         WCSession.default.delegate = self
         WCSession.default.activate()
@@ -30,7 +36,7 @@ final class PhoneLink: NSObject, WCSessionDelegate {
     nonisolated private func hear(_ message: [String: Any]) {
         guard let news = PhoneNews(message) else { return }
         #if DEBUG
-        print("From the iPhone: scrolling \(news.isScrolling)")
+        print("From the iPhone: scrolling \(news.scrollingSince != nil), headphones \(news.hasHeadphones)")
         #endif
         Task { @MainActor in
             // Old news can come in late.

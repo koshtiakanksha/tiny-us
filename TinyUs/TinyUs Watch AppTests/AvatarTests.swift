@@ -40,9 +40,22 @@ struct AvatarTests {
         for look in [AvatarLook.female, .male] {
             for pose in AvatarPose.all {
                 for time in [0.0, 1.5, 3.9] {
-                    let picture = try #require(AvatarPainter.picture(of: look, doing: pose, at: time, pixels: 64))
+                    let picture = try #require(AvatarPainter.picture(of: look, doing: pose, headphones: time > 1, at: time, pixels: 64))
                     #expect((0.25...1).contains(covered(picture)), "\(pose)")
                 }
+            }
+        }
+    }
+
+    @Test func everyStickerSheRestsOnHasHeadphonesThatFit() {
+        for activity in Activity.allCases {
+            let book = StickerCharacter(hasHeadphones: true).book(for: activity)
+            switch book.still {
+            case .sticker(let name):
+                #expect(Headphones.picture(for: name) != nil, "\(activity)")
+                #expect(book.pages.isEmpty)
+            case .stickerAtDesk(let name, _): #expect(Headphones.picture(for: name) != nil, "\(activity)")
+            default: Issue.record("not a sticker")
             }
         }
     }

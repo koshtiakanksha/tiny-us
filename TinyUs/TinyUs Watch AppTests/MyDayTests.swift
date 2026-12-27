@@ -52,14 +52,24 @@ struct MyDayTests {
         #expect(MyDay().activity(at: on(2, 10), moving: .none, calendar: calendar) == .working)
     }
 
-    @Test func thePhoneWinsOverTheClockButNotOverMovement() throws {
+    @Test func scrollingWinsOverEverythingOlder() throws {
         let day = MyDay(), now = on(2, 10)
-        let news = try #require(PhoneNews(PhoneNews(isScrolling: true, sent: now).message))
-        #expect(day.activity(at: now + 60, moving: .none, phone: news, calendar: calendar) == .scrolling)
-        #expect(day.activity(at: now + 60, moving: .walking, phone: news, calendar: calendar) == .walking)
-        #expect(day.activity(at: now + 3700, moving: .none, phone: news, calendar: calendar) == .working)
-        let down = PhoneNews(isScrolling: false, sent: now)
-        #expect(day.activity(at: now, moving: .none, phone: down, calendar: calendar) == .working)
+        let news = try #require(PhoneNews(PhoneNews(scrollingSince: now, sent: now).message))
+        let before = ActivityStore.Pick(activity: .eating, time: now - 600)
+        #expect(day.activity(at: now + 60, moving: .walking, phone: news, pick: before, calendar: calendar) == .scrolling)
+        // The crown was turned after the scrolling began.
+        let after = ActivityStore.Pick(activity: .eating, time: now + 30)
+        #expect(day.activity(at: now + 60, phone: news, pick: after, calendar: calendar) == .eating)
+        // Without "stop" it ends after half an hour.
+        #expect(day.activity(at: now + 29 * 60, phone: news, pick: before, calendar: calendar) == .scrolling)
+        #expect(day.activity(at: now + 31 * 60, phone: news, pick: before, calendar: calendar) == .eating)
+        #expect(day.activity(at: now + 31 * 60, phone: news, calendar: calendar) == .working)
+    }
+
+    @Test func headphonesChangeNoActivity() throws {
+        let news = try #require(PhoneNews(PhoneNews(hasHeadphones: true, sent: on(2, 10)).message))
+        #expect(news.hasHeadphones && news.scrollingSince == nil)
+        #expect(MyDay().activity(at: on(2, 10), phone: news, calendar: calendar) == .working)
         #expect(PhoneNews(["something": 1]) == nil)
     }
 
@@ -87,23 +97,34 @@ struct MyDayTests {
 
     @Test func aChoiceLastsAnHour() {
         let store = ActivityStore(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
-        #expect(store.chosen() == nil)
+        #expect(store.pick() == nil)
         let now = Date.now
         store.save(.eating, at: now)
-        #expect(store.chosen(at: now + 3500) == .eating)
-        #expect(store.chosen(at: now + 3700) == nil)
+        #expect(store.pick(at: now + 3500)?.activity == .eating)
+        #expect(store.pick(at: now + 3700) == nil)
     }
 
-    @Test func sheFollowsYourDayUntilYouPickSomething() {
+    @Test func afterScrollingSheGoesBackToWhatYouPickedForTheRestOfItsHour() {
         let store = ActivityStore(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
         let player = Player(character: AvatarCharacter(look: .female), store: store)
-        player.follow(.scrolling)
-        #expect(player.activity == .scrolling)
-        #expect(player.page == .avatar(.female, .scrolling))
         player.turn(to: .eating)
         player.stop()
-        player.follow(.walking)
+        let picked = Date.now
+        player.follow(phone: PhoneNews(scrollingSince: picked + 1200), at: picked + 1210)
+        #expect(player.page == .avatar(.female, .scrolling))
+        #expect(store.load() == .eating, "scrolling must not replace the choice")
+        player.follow(phone: PhoneNews(), at: picked + 1800)
         #expect(player.activity == .eating)
-        #expect(store.load() == .eating)
+        // Its hour kept running while she scrolled.
+        player.follow(moving: .walking, phone: PhoneNews(), at: picked + 3700)
+        #expect(player.activity == .walking)
+    }
+
+    @Test func tappingRightAfterTheCrownKeepsTheChoice() {
+        let store = ActivityStore(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        let player = Player(store: store)
+        player.turn(to: .eating)
+        player.playNextMood()
+        #expect(store.pick()?.activity == .eating)
     }
 }

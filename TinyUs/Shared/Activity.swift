@@ -45,15 +45,21 @@ struct ActivityStore {
         defaults.string(forKey: key).flatMap(Activity.init) ?? .resting
     }
 
+    /// Something you picked yourself, and when.
+    struct Pick: Equatable {
+        var activity: Activity
+        var time: Date
+    }
+
     /// What you picked yourself, if that was less than an hour ago.
-    func chosen(at now: Date = .now) -> Activity? {
+    func pick(at now: Date = .now) -> Pick? {
         #if DEBUG
         // The button tests start with an activity and expect it to stay.
-        if defaults.bool(forKey: "keepsActivity") { return load() }
+        if defaults.bool(forKey: "keepsActivity") { return Pick(activity: load(), time: .distantPast) }
         #endif
         guard let time = defaults.object(forKey: timeKey) as? Date else { return nil }
         let ago = now.timeIntervalSince(time)
-        return ago >= 0 && ago < Self.choiceLasts ? load() : nil
+        return ago >= 0 && ago < Self.choiceLasts ? Pick(activity: load(), time: time) : nil
     }
 
     func save(_ activity: Activity, at now: Date = .now) {

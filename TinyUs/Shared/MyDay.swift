@@ -27,7 +27,7 @@ struct MyDay: Codable, Equatable {
     }
 
     /// What she does when only the clock decides.
-    func activity(at date: Date, calendar: Calendar = .current) -> Activity {
+    private func byTheClock(at date: Date, calendar: Calendar) -> Activity {
         let parts = calendar.dateComponents([.weekday, .hour, .minute], from: date)
         let now = (parts.hour ?? 0) * 60 + (parts.minute ?? 0), weekday = parts.weekday ?? 1
         if Self.isInside(now, sleep, wake) { return .resting }
@@ -39,12 +39,16 @@ struct MyDay: Codable, Equatable {
         return .hangingOut
     }
 
-    /// Movement wins over your phone, and your phone wins over the clock.
-    func activity(at date: Date, moving: Movement, phone: PhoneNews? = nil, calendar: Calendar = .current) -> Activity {
-        switch moving {
+    /// Everything together. What comes first here, wins:
+    /// scrolling, what you picked, moving, the clock.
+    func activity(at date: Date, moving: Movement = .none, phone: PhoneNews? = nil, pick: ActivityStore.Pick? = nil, calendar: Calendar = .current) -> Activity {
+        // Turning the crown while she scrolls is newer, so then the crown wins.
+        if let phone, phone.isScrolling(at: date), phone.scrollingSince! > pick?.time ?? .distantPast { return .scrolling }
+        if let pick { return pick.activity }
+        return switch moving {
         case .gotUp: .stretching
         case .walking: .walking
-        case .none: phone?.isScrolling(at: date) == true ? .scrolling : activity(at: date, calendar: calendar)
+        case .none: byTheClock(at: date, calendar: calendar)
         }
     }
 

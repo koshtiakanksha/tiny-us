@@ -13,14 +13,12 @@ struct PageView: View {
     var body: some View {
         switch page {
         case .sticker(let name):
-            Image(name)
-                .resizable()
-                .scaledToFit()
+            StickerView(name: name)
                 // The drawings end in a flat line. Moving her down lets the
                 // bubble's curve hide it.
                 .offset(y: 9)
         case .stickerAtDesk(let name, let step):
-            desk(step, nil) { Image(name).resizable().scaledToFit() }
+            desk(step, nil) { StickerView(name: name) }
         case .avatar(let look, .walking):
             // Her feet have to stay above the word.
             AvatarView(look: look, pose: .walking)

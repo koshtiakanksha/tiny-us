@@ -15,6 +15,7 @@ final class AvatarStage {
     struct Scene: Hashable {
         var look: AvatarLook
         var pose: AvatarPose
+        var hasHeadphones = false
     }
 
     /// Pictures a second. Enough for a slow sway, and kind to the battery: one
@@ -44,7 +45,7 @@ final class AvatarStage {
 
     init(_ scene: Scene) {
         self.scene = scene
-        picture = AvatarPainter.picture(of: scene.look, doing: scene.pose, at: time, pixels: Self.pixels)
+        picture = AvatarPainter.picture(of: scene.look, doing: scene.pose, headphones: scene.hasHeadphones, at: time, pixels: Self.pixels)
     }
 
     func arrive(isStill: Bool) {
@@ -86,7 +87,7 @@ final class AvatarStage {
     }
 
     @concurrent nonisolated private static func paint(_ scene: Scene, at time: Double) async -> CGImage? {
-        AvatarPainter.picture(of: scene.look, doing: scene.pose, at: time, pixels: pixels)
+        AvatarPainter.picture(of: scene.look, doing: scene.pose, headphones: scene.hasHeadphones, at: time, pixels: pixels)
     }
 }
 
@@ -98,9 +99,10 @@ extension EnvironmentValues {
 struct AvatarView: View {
     let look: AvatarLook
     let pose: AvatarPose
+    @Environment(\.wearsHeadphones) private var wearsHeadphones
 
     var body: some View {
-        let scene = AvatarStage.Scene(look: look, pose: pose)
+        let scene = AvatarStage.Scene(look: look, pose: pose, hasHeadphones: wearsHeadphones)
         // A new id for every scene, so each stage hears exactly one hello and one goodbye.
         StageView(stage: .shared(for: scene)).id(scene)
     }

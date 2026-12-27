@@ -55,6 +55,16 @@ final class TapTests: XCTestCase {
         XCTAssertEqual(value(open()), picked)
     }
 
+    func testScrollingAndHeadphonesFromTheIPhone() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-activity", "walking", "-keepsActivity", "YES", "-hasSeenCrownHint", "YES", "-testNews", "scrolling+headphones"]
+        app.launch()
+        let her = app.buttons["Your tiny character"]
+        XCTAssertTrue(her.waitForExistence(timeout: 5))
+        let both = NSPredicate(format: "value == %@", "scrolling, with headphones")
+        wait(for: [expectation(for: both, evaluatedWith: her)], timeout: 5)
+    }
+
     func testSwipingChangesTheActivityLikeTheCrown() {
         let her = open(startingWith: "walking")
         her.swipeUp()

@@ -33,7 +33,19 @@ protocol TinyCharacter {
 }
 
 struct StickerCharacter: TinyCharacter {
+    static let resting = Mood.rest.picture(8)
+
+    /// With headphones on she stays on one picture, because the headphones are
+    /// drawn to fit that one.
+    var hasHeadphones = false
+
     func book(for activity: Activity) -> FlipBook {
+        let book = plainBook(for: activity)
+        guard hasHeadphones, case .sticker = book.still else { return book }
+        return FlipBook(pages: [], still: book.still, onlyPage: book.still)
+    }
+
+    private func plainBook(for activity: Activity) -> FlipBook {
         switch activity {
         case .studying, .working:
             // Working borrows the study desk until it has its own drawings.
@@ -108,6 +120,6 @@ struct AvatarCharacter: TinyCharacter {
 }
 
 /// Her, as chosen in the app. Everyone's own avatar comes with the maker.
-func chosenCharacter(usesStickers: Bool) -> any TinyCharacter {
-    usesStickers ? StickerCharacter() : AvatarCharacter(look: .female, drink: MyDay.load().drink)
+func chosenCharacter(usesStickers: Bool, hasHeadphones: Bool = false) -> any TinyCharacter {
+    usesStickers ? StickerCharacter(hasHeadphones: hasHeadphones) : AvatarCharacter(look: .female, drink: MyDay.load().drink)
 }
