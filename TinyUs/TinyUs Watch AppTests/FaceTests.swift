@@ -99,4 +99,12 @@ struct FaceTests {
         for (one, next) in zip(steps, steps.dropFirst()) { #expect(one.scene != next.scene) }
         #expect(Set(steps.map(\.scene.moment)).count == steps.count)
     }
+
+    @Test func theDiaryKeepsTheLast40Lines() {
+        let defaults = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
+        for i in 0..<50 { Diary.note("line \(i)", as: "test", in: defaults) }
+        let lines = defaults.stringArray(forKey: "diary-test") ?? []
+        #expect(lines.count == 40)
+        #expect(lines.last?.hasSuffix("line 49") == true)
+    }
 }

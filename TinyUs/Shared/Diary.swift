@@ -15,7 +15,9 @@ nonisolated enum Diary {
         #if DEBUG
         let key = "diary-\(writer)"
         let line = "\(Date.now.timeIntervalSince1970) \(text)"
-        defaults?.set(((defaults?.stringArray(forKey: key) ?? []) + [line]).suffix(40), forKey: key)
+        let lines = (defaults?.stringArray(forKey: key) ?? []) + [line]
+        // A slice of a list can't be saved, only a real list.
+        defaults?.set(Array(lines.suffix(40)), forKey: key)
         #endif
     }
 }
