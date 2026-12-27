@@ -367,6 +367,61 @@ Object.assign(POSE,{
   after({c,line,fill,t}){const b=Math.sin(t*.8)*2,ink='#bdb2d0';c.save();c.globalAlpha=.8;for(const [x,y,r] of [[238,82,3],[248,68,4.6]]){const o=new Path2D();o.arc(x,y+b*.5,r,0,7);fill(o,ink)}
    const o=new Path2D();for(const [x,y,r] of [[258,44,10],[272,36,13],[287,42,11],[273,48,12]]){o.moveTo(x+r,y+b);o.arc(x,y+b,r,0,7)}fill(o,ink);fill(`M273 ${53+b}C263 ${45+b} 265 ${37+b} 273 ${41+b}C281 ${37+b} 283 ${45+b} 273 ${53+b}Z`,'#a8707c');c.restore()}},
 })
+// ---------- the 8 moods, for a tap. The same 8 as Akanksha's stickers ----------
+// Each one comes up, stays and goes again: k.mood is 0 to 1, k.beat is the seconds since it began.
+// head: how far the head tilts. brows: turn and lift of the left one, then the right one. onFace: moves with the head.
+const MOOD_TIME=4.3,SPARK='#d6b97c'
+function sparks({c,line,mood},x,y,turn){c.save();c.globalAlpha*=mood;c.translate(x,y);c.rotate(turn);for(const [a,l] of [[-.5,11],[0,15],[.5,11]]){const d=`M${Math.sin(a)*13} ${-Math.cos(a)*13}L${Math.sin(a)*(13+l)} ${-Math.cos(a)*(13+l)}`;line(d,LINE,8);line(d,SPARK,4.4)}c.restore()}
+// 4 points is a sparkle, 5 is a star
+function star({c,line,fill,mood},x,y,r,points,turn=0){const d=new Path2D();for(let i=0;i<points*2;i++){const a=i*Math.PI/points-Math.PI/2+turn,q=i%2?r*(points===4?.3:.5):r;d[i?'lineTo':'moveTo'](x+Math.cos(a)*q,y+Math.sin(a)*q)}d.closePath();c.save();c.globalAlpha*=mood;line(d,LINE,4.4);fill(d,SPARK);c.restore()}
+function tear({c,line,fill},x,y,r,turn=0,al=1){c.save();c.globalAlpha*=al;c.translate(x,y);c.rotate(turn);const d=`M0 ${-r*1.7}C${r*.5} ${-r*.7} ${r} ${-r*.2} ${r} ${r*.3}A${r} ${r} 0 0 1 ${-r} ${r*.3}C${-r} ${-r*.2} ${-r*.5} ${-r*.7} 0 ${-r*1.7}Z`;line(d,'#51718a',2.4);fill(d,'#a9c6d8');line(`M${-r*.4} ${r*.1}v${r*.3}`,'#ffffff',1.8,.8);c.restore()}
+const crossed=(k,y)=>{forearm(k,[[306,330],[266,y+20],[134,y-16]]);hand(k,125,y-19,-1.2,.95);forearm(k,[[56,330],[98,y+22],[224,y-1]]);hand(k,234,y-4,1.3,.95)}
+const up=(c,s=.93)=>{c.translate(160,314);c.scale(s,s);c.translate(-178,-306)}   // a little smaller, so there is room around the head
+Object.assign(POSE,{
+ didIt:{name:'Did it',mood:1,eyes:({mood})=>mood>.4?'happy':'open',mouth:({mood})=>mood>.3?'grin':'smile',
+  place:c=>up(c),head:({mood,t})=>mood*(.03+Math.sin(t*3)*.02),brows:({mood:u})=>[0,-5*u,0,-5*u],
+  front(k){const {c}=k,y=240-k.mood*10;c.save();cut(c);forearm(k,[[74,350],[92,300],[150,y+18]]);forearm(k,[[300,350],[284,300],[226,y+16]]);c.restore();hand(k,166,y,.3,1.08);hand(k,209,y-2,-.3,1.08,-1)},
+  after(k){sparks(k,262,74,.8);star(k,52,84,11,4)}},
+ bigOne:{name:'Big one',mood:1,eyes:({mood})=>mood>.3?'wide':'open',mouth:({mood})=>mood>.3?'wow':'smile',
+  place:c=>up(c),brows:({mood:u})=>[-.05*u,-9*u,.05*u,-9*u],
+  front(k){const {c}=k,d=(1-k.mood)*56;c.save();cut(c);forearm(k,[[62,346],[72,290+d*.6],[112,222+d]]);forearm(k,[[306,346],[298,284+d*.6],[251,212+d]]);hand(k,119,203+d,.35,1.12);hand(k,245,194+d,-.35,1.12,-1);c.restore()},
+  after(k){sparks(k,264,76,.8);star(k,54,80,12,4);star(k,72,56,6.5,4)}},
+ funny:{name:'Funny',mood:1,eyes:({mood})=>mood>.3?'happy':'open',mouth:({mood})=>mood>.2?'laugh':'smile',
+  place(c,k){up(c);c.translate(0,Math.sin(k.t*11)*.9*k.mood)},head:({mood,t})=>mood*(-.13+Math.sin(t*2.2)*.03),brows:({mood:u})=>[0,-4*u,0,-4*u],
+  onFace(k){tear(k,114,168,7,.5,k.mood);tear(k,243,152,7,-.5,k.mood)},
+  front(k){const {c}=k;c.save();cut(c);crossed(k,290);c.restore()},after(k){sparks(k,262,70,.8)}},
+ moment:{name:'Moment',mood:1,eyes:({mood})=>mood>.7?'wink':'open',mouth:'grin',
+  place:c=>up(c),head:({mood})=>mood*.03,
+  front(k){const {c,line,fill,glow,within,mood:u}=k,y=278-u*104,x=184-u*26;c.save();cut(c)
+   forearm(k,[[58,350],[66,300-u*22],[x-54,y+34]]);forearm(k,[[312,350],[318,300-u*22],[x+62,y+34]])
+   const b=new Path2D();b.roundRect(x-49,y-30,98,64,11);const h=`M${x-21} ${y-28}L${x-14} ${y-44}H${x+14}L${x+21} ${y-28}Z`;line(h,LINE,5);fill(h,'#4c4854');line(b,LINE,5);fill(b,'#4c4854')
+   within(b,()=>{glow(x-28,y-20,44,'#8d8798','88');line(`M${x-60} ${y+22}H${x+60}`,'#37333d',7,.6)})
+   const o=(r,f,w=0)=>{const d=new Path2D();d.arc(x,y+3,r,0,7);if(w)line(d,LINE,w);fill(d,f)};o(25,'#6b6675',5);o(18,'#2b2831');o(11,'#454a63')
+   const g=new Path2D();g.arc(x-6,y-3,3.6,0,7);fill(g,'#ffffffaa');const r=new Path2D();r.arc(x+36,y-19,3.4,0,7);fill(r,'#b98f8f')
+   hand(k,x-51,y+10,.4,1.05);hand(k,x+53,y+10,-.4,1.05,-1);c.restore()},
+  after(k){sparks(k,264,86,.9)}},
+ avoidedIt:{name:'Avoided it',mood:1,eyes:({mood})=>mood>.3?'glance':'open',mouth:({mood})=>mood>.3?'kiss':'smile',
+  place:c=>up(c),head:({mood})=>mood*.05,brows:({mood:u})=>[.2*u,4*u,-.2*u,-3*u],
+  front(k){const {c}=k;c.save();cut(c);crossed(k,284+k.slow*1.2);c.restore()},
+  after({c,line,fill,mood,t}){const b=Math.sin(t*1.6)*2,d=new Path2D();c.save();c.globalAlpha=mood;for(const [x,y,r] of [[268,62+b,9],[281,53+b,10],[285,67+b,8]]){d.moveTo(x+r,y);d.arc(x,y,r,0,7)}line(d,LINE,5);fill(d,'#b98f93');line(`M257 ${75+b}l-6 5`,LINE,6);line(`M257 ${75+b}l-6 5`,'#b98f93',3);c.restore()}},
+ hardOne:{name:'Hard one',mood:1,eyes:({mood})=>mood>.3?'sad':'open',mouth:({mood})=>mood>.3?'sad':'smile',
+  place:c=>up(c),head:({mood})=>-.05*mood,brows:({mood:u})=>[-.3*u,-2*u,.3*u,-2*u],
+  // One slow tear down the cheek
+  onFace(k){const u=Math.min(1,Math.max(0,(k.beat-.7)/2.6));if(u>0&&u<1)tear(k,147-u*2,174+u*26,5.4,0,Math.sin(u*Math.PI)**.5)},
+  front(k){const {c}=k;c.save();cut(c);forearm(k,[[62,346],[74,286],[114,226]]);forearm(k,[[306,346],[294,280],[250,216]]);c.restore();hand(k,121,209,.4,1.08);hand(k,244,200,-.4,1.08,-1)}},
+ rest:{name:'Rest',mood:1,eyes:({beat})=>beat>.4&&beat<3.9?'shut':'open',mouth:({beat})=>beat>.4&&beat<1.8?'yawn':'asleep',
+  place:c=>up(c),head:({beat})=>.13*ease((beat-1.7)/.7)*(1-ease((beat-3.8)/.5)),brows:({beat})=>{const u=ease((beat-.3)/.3)*(1-ease((beat-1.7)/.4));return[-.08*u,-6*u,.08*u,-6*u]},
+  front(k){const {c,blob,line,fill,glow,within,beat}=k,b=k.slow*1.4,y=ease((beat-.2)/.4)*(1-ease((beat-1.7)/.6))
+   c.save();cut(c);const d=blob([[104,250+b],[98,290],[106,330],[190,336],[272,330],[280,286],[270,246+b],[190,240+b],[104,250+b]],0);line(d,LINE,4.6);fill(d,'#d5cabb')
+   within(d,()=>{glow(150,262,60,'#ffffff','55');glow(262,310,60,'#8a7565','66');line(`M118 ${262+b}Q132 268 138 280M258 ${258+b}Q246 266 242 276`,'#9c8d7e',2,.7)})
+   forearm(k,[[58,344],[92,306+b],[166,290+b]]);hand(k,178,288+b,1.3,.98)
+   forearm(k,[[318,344],[304-y*4,302-y*18+b],[238-y*8,284-y*58+b]]);hand(k,228-y*10,278-y*70+b,-1.2+y*.8,.98,-1);c.restore()},
+  after(k){star(k,274,60+Math.sin(k.t)*2,11,5,.2);star(k,290,86+Math.sin(k.t+1)*2,5.5,5,-.1)}},
+ treat:{name:'Treat',mood:1,eyes:({mood})=>mood>.3?'crossed':'open',mouth:({mood})=>mood>.3?'tongue':'smile',
+  place:c=>up(c),head:({mood,t})=>Math.sin(t*2.4)*.08*mood,brows:({mood:u})=>[0,-5*u,0,-5*u],
+  front(k){const {c,t}=k,d=(1-k.mood)*70,w=Math.sin(t*2.4)*.08;c.save();cut(c);forearm(k,[[66,352],[72,306+d*.5],[96,262+d]]);forearm(k,[[304,352],[298,304+d*.5],[274,258+d]]);peace(k,99,245+d,-.12+w,1);peace(k,270,241+d,.12+w,1,-1);c.restore()},
+  after(k){sparks(k,262,72,.8)}},
+})
 const TROUSERS='#4b4f66',SHOES='#d8cdc0'
 // One step: the foot stands still on the ground, which moves back under them, then lifts and swings forward.
 const STRIDE=21,STANDS=.56,PACE=5.2,GROUND=STRIDE*2*.795/STANDS*PACE/(2*Math.PI)
@@ -407,7 +462,7 @@ function draw(c,look,time,doing='hanging',music=false){
  // A scarf or turban is a lighter shade of the clothes, so the two don't melt together
  const [scarf,scarfDark,scarfLight]=clothTones(mix(COLOURS.clothColour[1][a.clothColour],'#efe2d2',.3))
  const t=time+(a.seed||0)*1.7, slow=Math.sin(t*1.15*(pose.slow||1)), sway=Math.sin(t*.8)*(pose.slow?.35:1)
- const step=t*PACE, sip=lift(t,1.1,1.5,1.1,2.6), reach=lift(t,1.4,2.2,1.4,1.2), gum=lift(t,2.2,1,.7,1.6)
+ const step=t*PACE, sip=lift(t,1.1,1.5,1.1,2.6), beat=time%MOOD_TIME, mood=lift(beat,.35,2.8,.45,.7), reach=lift(t,1.4,2.2,1.4,1.2), gum=lift(t,2.2,1,.7,1.6)
  const late=y=>Math.sin(t*.8-.5-(y-60)/170)               // hair follows the head a moment later
  const warp=([x,y])=>{const k=Math.max(0,(y-70)/230);return[x+late(y)*7*k*k**.3,y]}
  const P=d=>new Path2D(d)
@@ -437,12 +492,13 @@ function draw(c,look,time,doing='hanging',music=false){
  }
  const blob=(pts,move=1)=>{const d=new Path2D();smooth(move?pts.map(warp):pts).forEach((q,i)=>i?d.lineTo(...q):d.moveTo(...q));d.closePath();return d}
  const mass=pts=>{const d=blob(pts);line(d,'#120d0e',2,.6);fill(d,hairDark)}
- const k={c,t,step,sip,reach,gum,slow,P,fill,line,glow,within,smooth,lock,blob,mass,warp,late,sway,skin,skinDark,hair,hairDark,hairLight,cloth,clothDark,clothLight,scarf,scarfDark,scarfLight}
+ const k={c,t,beat,mood,step,sip,reach,gum,slow,P,fill,line,glow,within,smooth,lock,blob,mass,warp,late,sway,skin,skinDark,hair,hairDark,hairLight,cloth,clothDark,clothLight,scarf,scarfDark,scarfLight}
  const ask=v=>typeof v==='function'?v(k):v,eyes=ask(pose.eyes)||'open',mouth=bops?'smile':ask(pose.mouth)||'smile'
  c.clearRect(0,0,320,320);c.save();pose.ground?.(k);pose.place?.(c,k);pose.behind?.(k)
  // Resting with music: a gentle nod
  const nod=bops?Math.sin(t*3.4):0
- const headMove=()=>{c.translate(183,214);c.rotate(sway*.022+nod*.035);c.translate(-183,-214+slow*1.1+nod*1.6)}
+ const tilt=pose.head?.(k)||0
+ const headMove=()=>{c.translate(183,214);c.rotate(sway*.022+nod*.035+tilt);c.translate(-183,-214+slow*1.1+nod*1.6)}
  const under=()=>{if(hat.front&&!hat.hidesHair)c.clip(P(HATLINE))}
  const withHead=f=>{if(!f)return;c.save();headMove();under();f(k);c.restore()}
  withHead(style.back)
@@ -482,10 +538,13 @@ function draw(c,look,time,doing='hanging',music=false){
  })
  c.save();if(a.beard==='full'){c.translate(183,150);c.scale(body.jaw,1.01);c.translate(-183,-150)}BEARD[a.beard].on?.(k);c.restore()
  // eyes. The whole eye squashes towards its lower edge to blink
- const beat=(t%4.3)/4.3*4.3,blink=beat<.2?Math.sin(beat/.2*Math.PI):0,close=eyes==='shut'?1:eyes==='down'?Math.max(blink,.3):blink,[lookX,look2]={down:[0,6],up:[3,-6],side:[6,-3]}[eyes]||[0,0]
- const eye=(shape,lid,wing,ix,iy,hx,hy,by,shut)=>{
+ const since=t%4.3,blink=since<.2?Math.sin(since/.2*Math.PI):0,close=eyes==='shut'?1:eyes==='down'||eyes==='glance'?Math.max(blink,.3):blink,[lookX,look2]={down:[0,6],up:[3,-6],side:[6,-3],glance:[11,-1],sad:[2,-3]}[eyes]||[0,0]
+ const eye=(shape,lid,wing,ix,iy,hx,hy,by,shut,happy)=>{
+  if(eyes==='happy'){line(happy,LINE,4.4);if(a.lashes)line(shut[1],LINE,1.7);return}
   if(close>.7||eyes==='wink'&&ix>180){line(shut[0],LINE,4);if(a.lashes)line(shut[1],LINE,1.7);return}
   c.save();c.translate(0,by);c.scale(1,1-close*.9);c.translate(0,-by)
+  if(eyes==='wide'){c.translate(ix,by-14);c.scale(1.07,1.13);c.translate(-ix,14-by)}
+  if(eyes==='crossed'){const n=ix<180?10:-10;ix+=n;hx+=n;iy+=3;hy+=3}
   iy+=look2;hy+=look2;ix+=lookX;hx+=lookX
   const d=P(shape);fill(d,'#f6efeb')
   within(d,()=>{
@@ -493,21 +552,29 @@ function draw(c,look,time,doing='hanging',music=false){
    const p=new Path2D();p.ellipse(ix+1,iy-1,8,9,0,0,7);fill(p,'#170c0b')
    line(lid,'#2a1917',9,.28)
   })
-  const h=new Path2D();h.ellipse(hx,hy,5.6,4.3,-.25,0,7);fill(h,'#fff')
+  const h=new Path2D();h.ellipse(hx,hy,eyes==='sad'?7:5.6,eyes==='sad'?5.6:4.3,-.25,0,7);within(d,()=>fill(h,'#fff'))
   const q=new Path2D();q.arc(ix-6,iy+10,1.5,0,7);q.arc(ix+7,iy+9,1,0,7);fill(q,'#ffdcb8cc')
   line(shape,LINE,1.6);line(lid,LINE,a.lashes?4.8:3.8);if(a.lashes)fill(wing[0],LINE),line(wing[1],LINE,1.7)
   c.restore()
  }
- eye('M119 158C122 146 132 139 144 139C156 140 164 149 165 163C152 164 142 168 132 170C124 169 120 165 119 158Z','M117 157C121 145 131 138 144 138C156 139 163 147 165 160',['M116 160C113 154 112 148 109 143C114 146 118 146 124 142L122 154Z','M116 151l-8-1M121 145l-5-6M124 169l-4 3'],146,153,152,149,166,['M118 160Q142 170 164 157','M121 162l-6 4M127 164l-4 5'])
- eye('M197 156C194 146 196 134 206 127C217 121 229 125 234 134C237 143 234 150 229 153C219 153 208 154 197 156Z','M196 152C194 142 197 133 206 126C217 120 230 124 235 135',['M229 125C234 127 237 124 240 118C241 124 241 134 237 143L232 136Z','M236 131l7-3M231 124l3-7M231 153l5 1'],210,143,204,139,154,['M197 150Q218 156 236 142','M233 145l6 3M228 148l4 4'])
+ eye('M119 158C122 146 132 139 144 139C156 140 164 149 165 163C152 164 142 168 132 170C124 169 120 165 119 158Z','M117 157C121 145 131 138 144 138C156 139 163 147 165 160',['M116 160C113 154 112 148 109 143C114 146 118 146 124 142L122 154Z','M116 151l-8-1M121 145l-5-6M124 169l-4 3'],146,153,152,149,166,['M118 160Q142 170 164 157','M121 162l-6 4M127 164l-4 5'],'M119 164Q140 140 165 161')
+ eye('M197 156C194 146 196 134 206 127C217 121 229 125 234 134C237 143 234 150 229 153C219 153 208 154 197 156Z','M196 152C194 142 197 133 206 126C217 120 230 124 235 135',['M229 125C234 127 237 124 240 118C241 124 241 134 237 143L232 136Z','M236 131l7-3M231 124l3-7M231 153l5 1'],210,143,204,139,154,['M197 150Q218 156 236 142','M233 145l6 3M228 148l4 4'],'M197 154Q214 130 237 145')
  line('M126 138C134 131 148 131 159 139M195 133C199 121 212 116 226 119',skinDark,1.6,.85)
  const by=-close*-1.5+slow*.3
- c.save();c.translate(0,by);const br=P('M121 124C126 113 144 109 157 117C158 119 157 121 155 121C143 118 132 119 121 124ZM189 113C188 106 200 97 212 97C221 97 228 101 232 106C218 103 203 104 191 114Z');const brow=mix(hair,LINE,.85);fill(br,brow);line(br,brow,BROWS[a.brows].wide);c.restore()
+ c.save();c.translate(0,by);const brow=mix(hair,LINE,.85),[turnL,liftL,turnR,liftR]=pose.brows?.(k)||[0,0,0,0]
+ for(const [d,x,y,turn,lift] of [['M121 124C126 113 144 109 157 117C158 119 157 121 155 121C143 118 132 119 121 124Z',139,117,turnL,liftL],['M189 113C188 106 200 97 212 97C221 97 228 101 232 106C218 103 203 104 191 114Z',210,105,turnR,liftR]]){c.save();c.translate(x,y+lift);c.rotate(turn);c.translate(-x,-y);fill(d,brow);line(d,brow,BROWS[a.brows].wide);c.restore()}
+ c.restore()
  line('M184 166Q188 169 191 165',skinDark,2.4)
  // mouth
- const lip=LIPS[a.lips].colour;if(lip){fill('M173 183Q181 177.500 187 181Q193 176 202 178.500Q196 191 187.500 192Q178 191 173 183Z',lip);line('M181 188Q188 190 194 186','#fff',1.6,.25)}
+ const lip=LIPS[a.lips].colour;if(['kiss','wow','sad'].includes(mouth)){}   // these bring their own lips
+ else if(lip){fill('M173 183Q181 177.500 187 181Q193 176 202 178.500Q196 191 187.500 192Q178 191 173 183Z',lip);line('M181 188Q188 190 194 186','#fff',1.6,.25)}
  else fill('M176 185Q189 190 200 181Q194 191 187 191Q180 191 176 185Z',blush+'99') 
  if(mouth==='grin'){const d='M171 180Q188 187 204 175Q204 195 190 197Q175 197 171 180Z';fill(d,'#6b2f30');within(P(d),()=>{fill('M168 176Q188 190 208 172V181Q188 195 168 186Z','#efe6e0');const g=new Path2D();g.ellipse(190,197,9,5,0,0,7);fill(g,'#c77a78')});line(d,LINE,2.4)}
+ else if(mouth==='laugh'){const d='M168 179Q188 186 207 173Q209 205 190 208Q170 207 168 179Z';fill(d,'#6b2f30');within(P(d),()=>{fill('M164 174Q188 190 212 168V180Q188 195 164 185Z','#efe6e0');const g=new Path2D();g.ellipse(191,206,12,8,0,0,7);fill(g,'#c77a78')});line(d,LINE,2.6)}
+ else if(mouth==='wow'){const o=new Path2D();o.ellipse(188,190,8,12,-.1,0,7);fill(o,'#6b2f30');within(o,()=>{const g=new Path2D();g.ellipse(188,200,7,5,0,0,7);fill(g,'#c77a78')});line(o,LINE,2.6)}
+ else if(mouth==='sad'){fill('M177 192Q180 184 188 185Q196 182 201 188Q196 196 189 195Q182 197 177 192Z',lip||mix(skin,blush,.7));line('M177 192Q183 185 188 188Q194 183 201 188',LINE,2.4);line('M184 200Q189 202 194 199',skinDark,2,.8)}
+ else if(mouth==='kiss'){glow(141,184,19,blush,'66');const d='M190 178Q202 177 200 184Q198 186 195 186Q201 189 198 194Q192 198 187 193Q183 185 190 178Z';fill(d,lip||mix(skin,blush,.8));line(d,LINE,2.2);line('M188 186H195',LINE,2)}
+ else if(mouth==='tongue'){const d='M180 184V197Q181 207 190 206Q199 205 198 195L197 181Z';fill(d,'#c77a78');line(d,LINE,2.4);line('M189 187L190 196','#9d5557',1.6,.8);line('M173 182Q188 189 203 177',LINE,2.6)}
  else if(mouth==='pout'){glow(141,184,19,blush,'88');glow(229,170,17,blush,'88');fill('M178 188Q182 179 188 182Q194 177 199 184Q196 192 188 192Q181 193 178 188Z',lip||mix(skin,blush,.75));line('M179 188Q188 181 199 185',LINE,2.4);line('M184 197Q189 199 194 196',skinDark,2,.8)}
  else if(mouth==='yawn'){const o=new Path2D();o.ellipse(188,187,8.5,10.5,-.15,0,7);fill(o,'#6b2f30');line(o,LINE,2.4);within(o,()=>{const g=new Path2D();g.ellipse(188,196,7,5,0,0,7);fill(g,'#c77a78')})}
  else if(mouth==='asleep')line('M180 184Q188 188 196 182',LINE,2.4)
@@ -516,6 +583,7 @@ function draw(c,look,time,doing='hanging',music=false){
  GLASSES[a.glasses].on?.(k)
  c.save();under();style.front?.(k);c.restore()
  if(!hat.hidesHair)hat.front?.(k)
+ pose.onFace?.(k)
  // The bubble is in front of a scarf
  if(mouth==='gum'){const r=3+gum*22,o=new Path2D();o.arc(189,184+r*.45,r,0,7);line(o,LINE,4);fill(o,'#c495a2');within(o,()=>glow(189-r*.35,184+r*.1,r*.8,'#f0d5dc','99'))}
  if(wears)headphones(k,a.hat==='none'?BAND[a.hair]:14)

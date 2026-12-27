@@ -71,7 +71,7 @@ Done when: you can save a thought in the dark without waking up properly.
 
 ## Stage 5: make your own avatar
 - Built on the iPhone, shown on the watch. The drawings are in prototype/avatar.js, and prototype/avatar-parts.html shows them all. They replace the flat ones in prototype/avatar-maker.html
-- Steps: 1 style test (done), 2 all the parts (done), 3 on the watch: 3a she moves on the watch (done), 3b she does what you do (done, below), 3c the watch face (done), 3d the 8 moods (next), 4 the maker on the iPhone
+- Steps: 1 style test (done), 2 all the parts (done), 3 on the watch: 3a she moves on the watch (done), 3b she does what you do (done, below), 3c the watch face (done), 3d the 8 moods (drawn on the Mac, next on the watch), 4 the maker on the iPhone
 - She does what you do:
   - By the clock: sleeping, a morning drink for an hour after getting up, working or studying in work hours
   - By the watch's motion sensor: walking when you walk, stretching when you get up after about an hour of sitting. This can be a few minutes late

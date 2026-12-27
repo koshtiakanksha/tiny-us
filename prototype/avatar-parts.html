@@ -4,7 +4,7 @@
 *{box-sizing:border-box}body{margin:0;background:#1d191b;color:#cfc0b8;font:500 16px ui-rounded,system-ui}
 main{display:grid;grid-template-columns:380px 1fr;gap:36px;max-width:1200px;margin:auto;padding:28px}
 .me{position:sticky;top:28px;align-self:start;text-align:center}.me canvas{width:100%;aspect-ratio:1;border-radius:50%;background:#2c2c43}
-#poses{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}#poses button{padding:9px 14px;font-size:14px}
+#poses,#moods{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}#poses button,#moods button{padding:9px 14px;font-size:14px}
 .day label{display:flex;align-items:center;justify-content:space-between;max-width:420px;margin-bottom:14px}.day input[type=time]{font:inherit;color:inherit;background:#282326;border:0;border-radius:12px;padding:9px 12px;color-scheme:dark}
 .day .row{margin-bottom:22px}.day .row button{padding:10px 15px}.day input[type=range]{width:min(420px,100%);accent-color:#a898b8}.day output{display:block;margin:6px 0 10px}
 h2{font-size:15px;font-weight:600;opacity:.7;margin:0 0 8px}section{margin-bottom:22px}
@@ -15,14 +15,15 @@ button[aria-pressed=true]{background:#463d42}button:focus-visible{outline:2px so
 .colour{width:40px;height:40px;border-radius:50%;border:4px solid #1d191b}.colour[aria-pressed=true]{outline:2px solid #cfc0b8}
 #mix{padding:12px 22px;margin-top:14px}
 .tabs{display:flex;gap:8px;margin-bottom:24px}.tabs button{padding:11px 20px}#body{display:flex;justify-content:center;gap:8px;margin-bottom:6px}#body button{padding:10px 24px}
+#tap{margin:20px 0 -6px}
 @media(max-width:760px){main{grid-template-columns:1fr;padding:16px;gap:16px}.me{position:static}.me canvas{width:min(300px,80vw)}}
 </style>
-<main><div class="me"><div id="body"></div><canvas id="me" aria-label="Your avatar"></canvas><div id="poses"></div><button id="mix">Surprise me</button></div><div><div class="tabs" id="tabs"></div><div id="choices"></div></div></main>
+<main><div class="me"><div id="body"></div><canvas id="me" aria-label="Your avatar"></canvas><div id="poses"></div><h2 id="tap">Moods, when you tap</h2><div id="moods"></div><button id="mix">Surprise me</button></div><div><div class="tabs" id="tabs"></div><div id="choices"></div></div></main>
 <script src="avatar.js"></script>
 <script>
 // Each keeps its own look, so switching back and forth loses nothing
 const looks={female:START.female,male:START.male},q=new URLSearchParams(location.search)
-let look=looks[q.get('body')||'female'],tab=q.get('tab')||'Face',doing=q.get('doing')||'hanging',day={...DAY},clock=8*60
+let look=looks[q.get('body')||'female'],tab=q.get('tab')||'Face',doing=q.get('doing')||'hanging',day={...DAY},clock=8*60,began=0
 const TABS={Face:['skin','eyeColour','brows','lashes','lips','beard'],Hair:['hair','hairColour'],Extras:['hat','glasses','earrings'],Clothes:['top','clothColour'],'My day':[]}
 const still=q.get('t'),$=id=>document.getElementById(id),dpr=devicePixelRatio||1
 const paint=(c,l,t,p='hanging')=>{const x=c.getContext('2d');x.setTransform(c.width/320,0,0,c.height/320,0,0);draw(x,l,t,p)}
@@ -40,14 +41,14 @@ function myDay(){
  if(day.works){const r=row();['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach((n,i)=>button(r,n,'',day.workDays.includes(i),()=>{day.workDays=day.workDays.includes(i)?day.workDays.filter(x=>x!==i):[...day.workDays,i];refresh()}).dataset.pick='day '+i);time('I start at','from');time('I finish at','to')}
  title('Try it: what will I be doing on a '+(day.works&&day.workDays.length?'work day':'normal day')+'?')
  const s=document.createElement('input'),o=document.createElement('output');s.type='range';s.min=0;s.max=1435;s.step=5;s.value=clock;s.setAttribute('aria-label','Time of day');box.append(s,o)
- const show=()=>{clock=+s.value;doing=doingAt(day,day.workDays[0]??1,clock);o.textContent=asTime(clock)+', '+(doing==='drinking'?DRINKS[day.drink].name.toLowerCase():POSE[doing].name.toLowerCase());document.querySelectorAll('#poses button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick==='doing '+doing));if(still!==null)big(+still)}
+ const show=()=>{clock=+s.value;doing=doingAt(day,day.workDays[0]??1,clock);o.textContent=asTime(clock)+', '+(doing==='drinking'?DRINKS[day.drink].name.toLowerCase():POSE[doing].name.toLowerCase());document.querySelectorAll('#poses button,#moods button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pick==='doing '+doing));if(still!==null)big(+still)}
  s.oninput=show;o.textContent=asTime(clock)
 }
 function refresh(){
  $('body').replaceChildren();$('tabs').replaceChildren();$('choices').replaceChildren()
  for(const v in BODY)button($('body'),BODY[v].name,'',look.body===v,()=>{looks[look.body]=look;look=looks[v];refresh()}).dataset.pick='body '+v
  for(const t in TABS)button($('tabs'),t,'',tab===t,()=>{tab=t;refresh()}).dataset.pick='tab '+t
- $('poses').replaceChildren();for(const v in POSE)button($('poses'),POSE[v].name,'',doing===v,()=>{doing=v;refresh()}).dataset.pick='doing '+v
+ $('poses').replaceChildren();$('moods').replaceChildren();for(const v in POSE)button($(POSE[v].mood?'moods':'poses'),POSE[v].name,'',doing===v,()=>{doing=v;began=performance.now();refresh()}).dataset.pick='doing '+v
  if(tab==='My day')myDay()
  for(const key of TABS[tab]){
   const list=COLOURS[key]?COLOURS[key][1].map((_,i)=>i):options(look.body,key);if(list.length<2)continue
@@ -61,5 +62,5 @@ function refresh(){
 $('mix').onclick=()=>{const any=a=>a[Math.random()*a.length|0];look={...look};for(const k in COLOURS)look[k]=Math.random()*COLOURS[k][1].length|0
  for(const k in PARTS)if(k!=='body')look[k]=any(options(look.body,k));if(Math.random()<.6)look.hat='none';refresh()}
 refresh();addEventListener('resize',()=>{if(still!==null)big(+still)})
-if(still===null)requestAnimationFrame(function go(ms){big(ms/1000);requestAnimationFrame(go)})
+if(still===null)requestAnimationFrame(function go(ms){big(POSE[doing].mood?Math.max(0,ms-began)/1000:ms/1000);requestAnimationFrame(go)})
 </script></html>
