@@ -13,21 +13,35 @@ nonisolated enum Drink: String, Codable, CaseIterable, Sendable { case coffee, c
 
 nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
     /// Calm is hanging out with closed eyes.
-    case hanging, calm, sleeping, drinking(Drink), walking, stretching, working, scrolling
+    case hanging, calm, sleeping, drinking(Drink), eating, walking, stretching, working, scrolling
     case moment(Moment)
+    case mood(Mood)
 
-    static let all: [AvatarPose] = [.hanging, .calm, .sleeping, .walking, .stretching, .working, .scrolling]
-        + Drink.allCases.map { .drinking($0) } + Moment.allCases.map { .moment($0) }
+    static let all: [AvatarPose] = [.hanging, .calm, .sleeping, .eating, .walking, .stretching, .working, .scrolling]
+        + Drink.allCases.map { .drinking($0) } + Moment.allCases.map { .moment($0) } + Mood.allCases.map { .mood($0) }
 
-    enum Eyes { case open, down, shut, up, side, wink }
-    enum Mouth { case smile, asleep, yawn, grin, pout, gum }
+    enum Eyes { case open, down, shut, up, side, wink, happy, wide, glance, sad, crossed }
+    enum Mouth { case smile, asleep, yawn, grin, pout, gum, laugh, wow, sad, kiss, tongue }
+
+    /// A mood plays once, from its beginning. Everything else goes on and on.
+    var startTime: Double {
+        if case .mood = self { return 0 }
+        return AvatarPainter.stillTime
+    }
+    /// The moment that shows it best, for when she has to be still.
+    var stillTime: Double {
+        if case .mood = self { return Mood.bestTime }
+        return AvatarPainter.stillTime
+    }
 
     func eyes(_ p: AvatarPen) -> Eyes {
         switch self {
         case .hanging, .walking: .open
         case .calm, .sleeping, .stretching: .shut
         case .drinking: p.sip > 0.55 ? .shut : .down
+        case .eating: p.sip > 0.55 ? .happy : .down
         case .working, .scrolling: .down
+        case .mood(let mood): mood.eyes(p)
         case .moment(let moment):
             switch moment {
             case .selfie: .side
@@ -46,6 +60,7 @@ nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
         case .moment(.selfie), .moment(.posing): .grin
         case .moment(.pouting): .pout
         case .moment(.bubblegum): .gum
+        case .mood(let mood): mood.mouth(p)
         default: .smile
         }
     }
@@ -74,6 +89,7 @@ nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
         case .stretching:
             place(p, 160, 314, turn: sin(p.time * 0.9) * 0.05 * p.reach, 0.86, 0.86 * (1 + p.reach * 0.03), from: 180, 306)
         case .moment(let moment): moment.begin(p)
+        case .mood(let mood): mood.begin(p)
         default: break
         }
         c.setLineCap(.round)
@@ -108,9 +124,11 @@ nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
             drawBlanket(p)
             if bops { Headphones.drawNotes(p) } else { drawSnore(p) }
         case .drinking(let drink): cut(p) { drawDrink(drink, p) }
+        case .eating: cut(p) { drawLunch(p) }
         case .working: cut(p) { drawLaptop(p) }
         case .scrolling: cut(p) { drawPhone(p) }; drawHeart(p)
         case .moment(let moment): moment.finish(p)
+        case .mood(let mood): mood.finish(p)
         default: break
         }
     }
@@ -205,20 +223,53 @@ nonisolated private func drawSnore(_ p: AvatarPen) {
     }
 }
 
-// MARK: - Morning drink
+// MARK: - Morning drink and lunch
+
+nonisolated private func drawSteam(_ p: AvatarPen, _ x: Double, _ y: Double, _ alpha: Double) {
+    for i in 0..<3 {
+        let u = (p.time * 0.28 + Double(i) / 3).truncatingRemainder(dividingBy: 1), n = Double(i)
+        let x = x - 10 + n * 10, top = y - u * 34, bend = 5 * sin(p.time + n)
+        p.line(p.shape {
+            $0.move(to: at(x, top))
+            $0.addQuadCurve(to: at(x, top - 13), control: at(x + bend, top - 7))
+            $0.addQuadCurve(to: at(x, top - 24), control: at(x - bend, top - 19))
+        }, 0xe9dfd8, 3.4, alpha * 0.34 * sin(u * .pi))
+    }
+}
+
+/// A warm bowl. The spoon goes up as slowly as the morning cup.
+nonisolated private func drawLunch(_ p: AvatarPen) {
+    func x(_ a: Double, _ b: Double) -> Double { a + (b - a) * p.sip }
+    let hand = at(x(250, 238), x(236, 214)), tip = at(x(204, 197), x(252, 196))
+    let soup: Ink = 0xc08a55, metal: Ink = 0xa5a7b4
+    drawSteam(p, 170, 240, 0.8)
+    p.line(p.oval(178, 256, 46, 8), .outline, 4.6)
+    p.fill(p.oval(178, 256, 46, 8), soup)
+    p.line("M146 255l8 2M166 252l9 1M196 258l9 -2M186 252l5 2", 0x8fa58b, 3.4, 0.9)
+    p.forearm([[306, 350], [304, x(300, 292)], [hand.x + 9, hand.y + 16]])
+    let spoon = p.straight(hand.x, hand.y, tip.x + 7, tip.y - 3)
+    p.line(spoon, .outline, 7)
+    p.line(spoon, metal, 3.4)
+    p.line(p.oval(tip.x, tip.y, 9, 6, turn: -0.3), .outline, 4)
+    p.fill(p.oval(tip.x, tip.y, 9, 6, turn: -0.3), metal)
+    p.fill(p.oval(tip.x - 1, tip.y - 3, 6.5, 4.5, turn: -0.3), soup)
+    p.hand(hand.x, hand.y, turn: -0.5, flipped: true)
+    let bowl = "M132 256Q178 272 224 256Q224 298 196 302H160Q132 298 132 256Z"
+    p.line(bowl, .outline, 4.6)
+    p.fill(bowl, 0xd9cdbf)
+    p.within(SVG.path(bowl)) {
+        p.glow(152, 272, 34, 0xffffff, 0x66)
+        p.glow(220, 296, 34, 0x8a7565, 0x88)
+        p.line("M130 274Q178 290 226 274", 0xb98f8f, 3, 0.7)
+    }
+    p.forearm([[58, 346], [82, 308], [126, 290]])
+    p.hand(137, 284, turn: 1)
+}
 
 nonisolated private func drawDrink(_ drink: Drink, _ p: AvatarPen) {
     let c = p.c, y = 262 - p.sip * 58, tilt = -p.sip * 0.22
     if p.sip < 0.9 {
-        for i in 0..<3 {
-            let u = (p.time * 0.28 + Double(i) / 3).truncatingRemainder(dividingBy: 1), n = Double(i)
-            let x = 176 + n * 10, top = y - 26 - u * 34, bend = 5 * sin(p.time + n)
-            p.line(p.shape {
-                $0.move(to: at(x, top))
-                $0.addQuadCurve(to: at(x, top - 13), control: at(x + bend, top - 7))
-                $0.addQuadCurve(to: at(x, top - 24), control: at(x - bend, top - 19))
-            }, 0xe9dfd8, 3.4, (1 - p.sip) * 0.34 * sin(u * .pi))
-        }
+        drawSteam(p, 186, y - 26, 1 - p.sip)
     }
     c.saveGState()
     c.translateBy(x: 186, y: y)

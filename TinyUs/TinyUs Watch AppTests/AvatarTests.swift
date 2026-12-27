@@ -6,6 +6,7 @@
 import CoreGraphics
 import Foundation
 import Testing
+import UIKit
 @testable import TinyUs_Watch_App
 
 struct AvatarTests {
@@ -107,5 +108,35 @@ struct AvatarTests {
         player.become(StickerCharacter())
         #expect(player.activity == .walking)
         #expect(player.page == StickerCharacter().book(for: .walking).still)
+    }
+
+    @Test func aMoodStartsFreshEachTimeAndComesToItsEnd() async throws {
+        let scene = AvatarStage.Scene(look: .female, pose: .mood(.funny))
+        let stage = AvatarStage.shared(for: scene)
+        stage.arrive(isStill: false)
+        #expect(AvatarStage.shared(for: scene) === stage)
+        stage.leave()
+        #expect(AvatarStage.shared(for: scene) !== stage, "the second time it would start in the middle")
+
+        // The pages stay on screen for about as long as the mood takes.
+        let book = AvatarCharacter(look: .female).book(for: Mood.funny)
+        let shown = Double(book.pages.count * book.times) * 0.12 + 0.6
+        #expect(abs(shown - Mood.length) < 0.3)
+    }
+
+    @Test func everyMoodLooksDifferentAndKeepsStillAtItsBest() throws {
+        var pictures = Set<Data>()
+        for mood in Mood.allCases {
+            let stage = AvatarStage(.init(look: .female, pose: .mood(mood)))
+            stage.arrive(isStill: true)
+            let picture = try #require(stage.picture)
+            let data = try #require(UIImage(cgImage: picture).pngData())
+            // Saved so a person can look at them too.
+            try data.write(to: URL.documentsDirectory.appending(path: "mood-\(mood).png"))
+            pictures.insert(data)
+        }
+        #expect(pictures.count == 8)
+        let lunch = try #require(AvatarPainter.picture(of: .male, doing: .eating, at: 1.5, pixels: 360))
+        try UIImage(cgImage: lunch).pngData()?.write(to: URL.documentsDirectory.appending(path: "mood-lunch.png"))
     }
 }

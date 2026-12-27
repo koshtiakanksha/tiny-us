@@ -10,7 +10,7 @@ It is meant to be calm and kind: no sound by default, no streaks, no points, no 
 
 I'm building this one small step at a time, and learning Swift along the way.
 
-- **Now:** it runs on a real Apple Watch. The character lives in her bubble. Turn the crown or swipe to pick what she is doing, or tap her for one of 8 moods. She hides when the wrist is down. A watch face widget shows what she is doing, and tapping it opens the app. Two ways to breathe, a box breath and a long breath out: she breathes with you while a soft line travels around the screen, with a wrist tap at each change. There is also 5-4-3-2-1, for noticing what is around you. She also studies with you for 15, 25 or 50 minutes, with one quiet tap at the end. At night there is a very dark screen that keeps a thought safe until morning. Some activities use stand-in drawings. The iPhone app is nearly empty
+- **Now:** it runs on a real Apple Watch. The character lives in her bubble. She follows your day by herself. Turn the crown or swipe to study or breathe together, or tap her for one of 8 moods. She hides when the wrist is down. A watch face widget shows what she is doing, and tapping it opens the app. Two ways to breathe, a box breath and a long breath out: she breathes with you while a soft line travels around the screen, with a wrist tap at each change. There is also 5-4-3-2-1, for noticing what is around you. She also studies with you for 15, 25 or 50 minutes, with one quiet tap at the end. At night there is a very dark screen that keeps a thought safe until morning. Some activities use stand-in drawings. The iPhone app is nearly empty
 - **Next:** an avatar maker, and sharing with a partner
 
 The full plan is in [docs/PLAN.md](docs/PLAN.md).

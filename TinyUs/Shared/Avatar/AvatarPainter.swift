@@ -40,12 +40,14 @@ nonisolated enum AvatarPainter {
         let headphones = headphones || pose == .moment(.music)
         let bops = headphones && (pose == .sleeping || pose == .moment(.music))
         let nod = bops ? sin(time * 3.4) : 0
+        let mood: Mood? = if case .mood(let mood) = pose { mood } else { nil }
+        let tilt = mood?.tilt(p) ?? 0
 
         /// Everything that sways with the head.
         func withHead(_ draw: () -> Void) {
             c.saveGState()
             c.translateBy(x: 183, y: 214)
-            c.rotate(by: p.sway * 0.022 + nod * 0.035)
+            c.rotate(by: p.sway * 0.022 + nod * 0.035 + tilt)
             c.translateBy(x: -183, y: -214 + p.breath * 1.1 + nod * 1.6)
             draw()
             c.restoreGState()
@@ -69,9 +71,10 @@ nonisolated enum AvatarPainter {
         pose.drawNearArm(p)
         withHead { hair(.over) }
         withHead {
-            drawFace(look, p, pose: pose, bops: bops, blink: blink(at: time))
+            drawFace(look, p, pose: pose, brows: mood?.brows(p) ?? .init(), bops: bops, blink: blink(at: time))
             hair(.front)
             if !hat.hidesHair { hat.draw(.front, with: p) }
+            mood?.drawOnFace(p)
             if pose == .moment(.bubblegum) { Moment.drawGum(p) }
             if headphones { Headphones.draw(p, top: Headphones.top(for: look)) }
         }
@@ -128,13 +131,15 @@ nonisolated enum AvatarPainter {
     private static let femaleFace = "M115 118C110 150 112 172 124 188C140 206 162 213 184 213C210 212 232 201 241 186C248 172 247 146 242 122C240 68 218 41 179 41C139 41 115 70 115 118Z"
     private static let maleFace = "M114 118C109 150 109 174 118 193C132 211 160 217 184 217C212 216 238 206 247 190C252 174 249 146 243 120C241 68 218 41 179 41C139 41 114 70 114 118Z"
 
-    private static func drawFace(_ look: AvatarLook, _ p: AvatarPen, pose: AvatarPose, bops: Bool, blink: Double) {
+    private static func drawFace(_ look: AvatarLook, _ p: AvatarPen, pose: AvatarPose, brows: Mood.Brows, bops: Bool, blink: Double) {
         let c = p.c, eyes = pose.eyes(p)
-        let blink = eyes == .shut ? 1 : eyes == .down ? max(blink, 0.3) : blink
+        let blink = eyes == .shut ? 1 : eyes == .down || eyes == .glance ? max(blink, 0.3) : blink
         let gaze: (x: Double, y: Double) = switch eyes {
         case .down: (0, 6)
         case .up: (3, -6)
         case .side: (6, -3)
+        case .glance: (11, -1)
+        case .sad: (2, -3)
         default: (0, 0)
         }
         let isMale = look.body == .male
@@ -170,9 +175,9 @@ nonisolated enum AvatarPainter {
         look.beard.draw(with: p, face: face)
         c.restoreGState()
 
-        for eye in [Eye.left, .right] { draw(eye, look, p, eyes == .wink && eye.isRight ? 1 : blink, gaze: gaze) }
+        for eye in [Eye.left, .right] { draw(eye, look, p, eyes, eyes == .wink && eye.isRight ? 1 : blink, gaze: gaze) }
         p.line("M126 138C134 131 148 131 159 139M195 133C199 121 212 116 226 119", p.skin.dark, 1.6, 0.85)
-        drawBrows(look, p, lift: blink * 1.5 + p.breath * 0.3)
+        drawBrows(look, p, brows, lift: blink * 1.5 + p.breath * 0.3)
         p.line("M184 166Q188 169 191 165", p.skin.dark, 2.4)
         drawMouth(look, p, pose.mouth(p, bops: bops))
         if ear > 0 { look.earrings.draw(with: p) }
@@ -180,7 +185,7 @@ nonisolated enum AvatarPainter {
     }
 
     private struct Eye {
-        var shape, lid, wing, lashes, shut, shutLashes: String
+        var shape, lid, wing, lashes, shut, shutLashes, happy: String
         var iris, shine: (x: Double, y: Double)
         /// The lower edge. The eye closes towards it.
         var bottom: Double
@@ -192,6 +197,7 @@ nonisolated enum AvatarPainter {
             wing: "M116 160C113 154 112 148 109 143C114 146 118 146 124 142L122 154Z",
             lashes: "M116 151l-8-1M121 145l-5-6M124 169l-4 3",
             shut: "M118 160Q142 170 164 157", shutLashes: "M121 162l-6 4M127 164l-4 5",
+            happy: "M119 164Q140 140 165 161",
             iris: (146, 153), shine: (152, 149), bottom: 166
         )
         static let right = Eye(
@@ -200,14 +206,15 @@ nonisolated enum AvatarPainter {
             wing: "M229 125C234 127 237 124 240 118C241 124 241 134 237 143L232 136Z",
             lashes: "M236 131l7-3M231 124l3-7M231 153l5 1",
             shut: "M197 150Q218 156 236 142", shutLashes: "M233 145l6 3M228 148l4 4",
+            happy: "M197 154Q214 130 237 145",
             iris: (210, 143), shine: (204, 139), bottom: 154, isRight: true
         )
     }
 
-    private static func draw(_ eye: Eye, _ look: AvatarLook, _ p: AvatarPen, _ blink: Double, gaze: (x: Double, y: Double)) {
+    private static func draw(_ eye: Eye, _ look: AvatarLook, _ p: AvatarPen, _ eyes: AvatarPose.Eyes, _ blink: Double, gaze: (x: Double, y: Double)) {
         let c = p.c, hasLashes = look.lashes == .long
-        if blink > 0.7 {
-            p.line(eye.shut, .outline, 4)
+        if blink > 0.7 || eyes == .happy {
+            p.line(eyes == .happy ? eye.happy : eye.shut, .outline, eyes == .happy ? 4.4 : 4)
             if hasLashes { p.line(eye.shutLashes, .outline, 1.7) }
             return
         }
@@ -215,6 +222,14 @@ nonisolated enum AvatarPainter {
         c.translateBy(x: 0, y: eye.bottom)
         c.scaleBy(x: 1, y: 1 - blink * 0.9)
         c.translateBy(x: 0, y: -eye.bottom)
+        var gaze = gaze
+        if eyes == .wide {
+            c.translateBy(x: eye.iris.x, y: eye.bottom - 14)
+            c.scaleBy(x: 1.07, y: 1.13)
+            c.translateBy(x: -eye.iris.x, y: 14 - eye.bottom)
+        }
+        // Both look at her nose.
+        if eyes == .crossed { gaze = (eye.isRight ? -10 : 10, 3) }
         p.fill(eye.shape, 0xf6efeb)
         p.within(SVG.path(eye.shape)) {
             let x = eye.iris.x + gaze.x, y = eye.iris.y + gaze.y
@@ -229,7 +244,9 @@ nonisolated enum AvatarPainter {
             p.fill(p.oval(x + 1, y - 1, 8, 9), 0x170c0b)
             p.line(eye.lid, .outline, 9, 0.28)
         }
-        p.fill(p.oval(eye.shine.x + gaze.x, eye.shine.y + gaze.y, 5.6, 4.3, turn: -0.25), 0xffffff)
+        // Sad eyes shine more.
+        let shine = p.oval(eye.shine.x + gaze.x, eye.shine.y + gaze.y, eyes == .sad ? 7 : 5.6, eyes == .sad ? 5.6 : 4.3, turn: -0.25)
+        p.within(SVG.path(eye.shape)) { p.fill(shine, 0xffffff) }
         p.fill(p.dot(eye.iris.x + gaze.x - 6, eye.iris.y + gaze.y + 10, 1.5), 0xffdcb8, 0.8)
         p.fill(p.dot(eye.iris.x + gaze.x + 7, eye.iris.y + gaze.y + 9, 1), 0xffdcb8, 0.8)
         p.line(eye.shape, .outline, 1.6)
@@ -241,19 +258,25 @@ nonisolated enum AvatarPainter {
         c.restoreGState()
     }
 
-    private static func drawBrows(_ look: AvatarLook, _ p: AvatarPen, lift: Double) {
-        let shape = "M121 124C126 113 144 109 157 117C158 119 157 121 155 121C143 118 132 119 121 124ZM189 113C188 106 200 97 212 97C221 97 228 101 232 106C218 103 203 104 191 114Z"
+    private static func drawBrows(_ look: AvatarLook, _ p: AvatarPen, _ brows: Mood.Brows, lift: Double) {
+        let left = "M121 124C126 113 144 109 157 117C158 119 157 121 155 121C143 118 132 119 121 124Z"
+        let right = "M189 113C188 106 200 97 212 97C221 97 228 101 232 106C218 103 203 104 191 114Z"
         // Mostly dark, so they show on every skin and with light hair.
         let ink = p.hair.base.mixed(with: .outline, 0.85)
-        p.c.saveGState()
-        p.c.translateBy(x: 0, y: lift)
-        p.fill(shape, ink)
-        switch look.brows {
-        case .thin: break
-        case .natural: p.line(shape, ink, 1.4)
-        case .thick: p.line(shape, ink, 3.4)
+        for (shape, x, y, move) in [(left, 139.0, 117.0, brows.left), (right, 210, 105, brows.right)] {
+            p.c.saveGState()
+            // Each one turns around its own middle.
+            p.c.translateBy(x: x, y: y + lift + move.lift)
+            p.c.rotate(by: move.turn)
+            p.c.translateBy(x: -x, y: -y)
+            p.fill(shape, ink)
+            switch look.brows {
+            case .thin: break
+            case .natural: p.line(shape, ink, 1.4)
+            case .thick: p.line(shape, ink, 3.4)
+            }
+            p.c.restoreGState()
         }
-        p.c.restoreGState()
     }
 
     private static func drawMouth(_ look: AvatarLook, _ p: AvatarPen, _ mouth: AvatarPose.Mouth) {
@@ -262,7 +285,9 @@ nonisolated enum AvatarPainter {
         case .rose: 0xc26a70
         case .berry: 0x8f3f52
         }
-        if let colour {
+        if [.kiss, .wow, .sad].contains(mouth) {
+            // These bring their own lips.
+        } else if let colour {
             p.fill("M173 183Q181 177.5 187 181Q193 176 202 178.5Q196 191 187.5 192Q178 191 173 183Z", colour)
             p.line("M181 188Q188 190 194 186", 0xffffff, 1.6, 0.25)
         } else {
@@ -288,6 +313,35 @@ nonisolated enum AvatarPainter {
             p.fill("M178 188Q182 179 188 182Q194 177 199 184Q196 192 188 192Q181 193 178 188Z", colour ?? p.skin.base.mixed(with: p.skin.light, 0.75))
             p.line("M179 188Q188 181 199 185", .outline, 2.4)
             p.line("M184 197Q189 199 194 196", p.skin.dark, 2, 0.8)
+        case .laugh:
+            let open = SVG.path("M168 179Q188 186 207 173Q209 205 190 208Q170 207 168 179Z")
+            p.fill(open, 0x6b2f30)
+            p.within(open) {
+                p.fill("M164 174Q188 190 212 168V180Q188 195 164 185Z", 0xefe6e0)
+                p.fill(p.oval(191, 206, 12, 8), 0xc77a78)
+            }
+            p.line(open, .outline, 2.6)
+        case .wow:
+            let open = p.oval(188, 190, 8, 12, turn: -0.1)
+            p.fill(open, 0x6b2f30)
+            p.within(open) { p.fill(p.oval(188, 200, 7, 5), 0xc77a78) }
+            p.line(open, .outline, 2.6)
+        case .sad:
+            p.fill("M177 192Q180 184 188 185Q196 182 201 188Q196 196 189 195Q182 197 177 192Z", colour ?? p.skin.base.mixed(with: p.skin.light, 0.7))
+            p.line("M177 192Q183 185 188 188Q194 183 201 188", .outline, 2.4)
+            p.line("M184 200Q189 202 194 199", p.skin.dark, 2, 0.8)
+        case .kiss:
+            p.glow(141, 184, 19, p.skin.light, 0x66)
+            let lips = "M190 178Q202 177 200 184Q198 186 195 186Q201 189 198 194Q192 198 187 193Q183 185 190 178Z"
+            p.fill(lips, colour ?? p.skin.base.mixed(with: p.skin.light, 0.8))
+            p.line(lips, .outline, 2.2)
+            p.line("M188 186H195", .outline, 2)
+        case .tongue:
+            let tongue = "M180 184V197Q181 207 190 206Q199 205 198 195L197 181Z"
+            p.fill(tongue, 0xc77a78)
+            p.line(tongue, .outline, 2.4)
+            p.line("M189 187L190 196", 0x9d5557, 1.6, 0.8)
+            p.line("M173 182Q188 189 203 177", .outline, 2.6)
         // Drawn later, in front of a scarf.
         case .gum: break
         case .yawn:

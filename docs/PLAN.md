@@ -71,9 +71,10 @@ Done when: you can save a thought in the dark without waking up properly.
 
 ## Stage 5: make your own avatar
 - Built on the iPhone, shown on the watch. The drawings are in prototype/avatar.js, and prototype/avatar-parts.html shows them all. They replace the flat ones in prototype/avatar-maker.html
-- Steps: 1 style test (done), 2 all the parts (done), 3 on the watch: 3a she moves on the watch (done), 3b she does what you do (done, below), 3c the watch face (done), 3d the 8 moods (drawn on the Mac, next on the watch), 4 the maker on the iPhone
+- Steps: 1 style test (done), 2 all the parts (done), 3 on the watch: 3a she moves on the watch (done), 3b she does what you do (done, below), 3c the watch face (done), 3d the 8 moods (done), 4 the maker on the iPhone
 - She does what you do:
-  - By the clock: sleeping, a morning drink for an hour after getting up, working or studying in work hours
+  - You choose only two things, because you do them together: turn the crown one step up for studying (the timer), one step down for breathe. The middle is her own day, where the rest happens by itself. Keep it this simple
+  - By the clock: sleeping, a morning drink for an hour after getting up, lunch for half an hour, working in work hours. The "sleep" button is there from an hour before bedtime until you get up
   - By the watch's motion sensor: walking when you walk, stretching when you get up after about an hour of sitting. This can be a few minutes late
   - Scrolling when Instagram or YouTube is open. The iPhone's Shortcuts app tells TinyUs, because a free account can't use Screen Time. She never counts it and never tells you to stop
   - Who wins, from first to last: scrolling, what you picked with the crown (for an hour), moving, the clock. After scrolling she goes back to what you picked, for what is left of its hour. Turning the crown while she scrolls also wins, because it is newer
@@ -82,9 +83,9 @@ Done when: you can save a thought in the dark without waking up properly.
   - The watch face follows the day too, with a plan of a few pictures for the next hours: the clock, what you picked, scrolling and headphones, and a new little moment every 20 minutes. The iPhone wakes the watch up to 50 times a day for this. It can be late. Walking and stretching only show in the open app
   - When she is hanging out, she does a random little thing each time you look, and changes every few seconds: selfie, music, pouting, posing, bubblegum, daydreaming. Stickers play one of the moods instead
   - Shortcuts and the watch face work on the real iPhone and watch (26 December 2026, Akanksha: "it works great"). In the last measured test the news took under half a second. Once, when the iPhone did not count TinyUs as being on the watch face, "stop" took 22 seconds
-  - Everyone sets their own day next to their avatar, in "My day": bedtime, getting up, work days and hours, coffee, chai or tea
+  - Everyone sets their own day next to their avatar, in "My day": bedtime, getting up, lunch, work days and hours, coffee, chai or tea
   - Order: the poses on the Mac (done), then on the watch (done, movement still to be tried on a real walk), then scrolling with the iPhone app (done), then the watch face (done)
-  - Until the maker is on the iPhone, everyone has the same day: bed at 11 pm, up at 7, work Monday to Friday from 9 to 5, coffee
+  - Until the maker is on the iPhone, everyone has the same day: bed at 11 pm, up at 7, work Monday to Friday from 9 to 5, lunch at 1, coffee
 - Style: as close to Akanksha's stickers as we can get. Big shiny eyes, soft shading, flowing hair with strands, warm dark lines. The prototype's flat look is too plain
 - Touch and hold her on the watch to switch between stickers and avatar
 - Avatars move: they blink, breathe and sway a little, and their hair follows. Calm, never bouncy

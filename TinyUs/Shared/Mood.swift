@@ -6,7 +6,7 @@
 //
 
 /// The text after "=" is the name of the mood's pictures in Assets.
-enum Mood: String, CaseIterable {
+nonisolated enum Mood: String, CaseIterable, Sendable {
     case didIt = "did-it"
     case bigOne = "big-one"
     case funny

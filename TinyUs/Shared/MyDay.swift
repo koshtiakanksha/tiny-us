@@ -16,9 +16,11 @@ struct MyDay: Codable, Equatable {
     var workDays: Set<Int> = [2, 3, 4, 5, 6]
     var workStart = 9 * 60
     var workEnd = 17 * 60
+    var lunch = 13 * 60
     var drink = Drink.coffee
 
     static let drinkTime = 60
+    static let lunchTime = 30
     private static let key = "myDay"
 
     static func load(from defaults: UserDefaults? = UserDefaults(suiteName: ActivityStore.appGroup)) -> MyDay {
@@ -32,11 +34,18 @@ struct MyDay: Codable, Equatable {
         let now = (parts.hour ?? 0) * 60 + (parts.minute ?? 0), weekday = parts.weekday ?? 1
         if Self.isInside(now, sleep, wake) { return .resting }
         if Self.isInside(now, wake, (wake + Self.drinkTime) % 1440) { return .drinking }
+        if Self.isInside(now, lunch, (lunch + Self.lunchTime) % 1440) { return .eating }
         // Work that runs past midnight belongs to the day it started.
         let isPastMidnight = workStart > workEnd && now < workEnd
         let started = isPastMidnight ? (weekday + 5) % 7 + 1 : weekday
         if works, workDays.contains(started), Self.isInside(now, workStart, workEnd) { return .working }
         return .hangingOut
+    }
+
+    /// Bedtime comes within the hour, or it is night already.
+    func isNearBed(at date: Date, calendar: Calendar = .current) -> Bool {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return Self.isInside((parts.hour ?? 0) * 60 + (parts.minute ?? 0), (sleep + 1380) % 1440, wake)
     }
 
     /// Everything together. What comes first here, wins:

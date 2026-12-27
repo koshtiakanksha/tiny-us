@@ -85,11 +85,11 @@ struct FaceTests {
 
     @Test func scrollingAndPicksEndOnTheFaceToo() {
         let (now, plan) = plan(10, pick: nil, phone: PhoneNews(scrollingSince: .now, hasHeadphones: true))
-        #expect(plan.steps.map(\.scene.activity) == [.scrolling, .working])
+        #expect(plan.steps.map(\.scene.activity) == [.scrolling, .working, .eating, .working])
         #expect(plan.steps[1].start == now + 1800)
-        #expect(plan.steps.filter(\.scene.hasHeadphones).count == 2)
-        let picked = self.plan(10, pick: .eating)
-        #expect(picked.plan.steps.map(\.scene.activity) == [.eating, .working])
+        #expect(plan.steps.filter(\.scene.hasHeadphones).count == 4)
+        let picked = self.plan(10, pick: .studying)
+        #expect(picked.plan.steps.map(\.scene.activity) == [.studying, .working, .eating, .working])
         #expect(picked.plan.steps[1].start == picked.now + 3600)
     }
 

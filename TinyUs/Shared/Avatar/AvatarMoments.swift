@@ -95,13 +95,13 @@ nonisolated extension Moment {
 }
 
 /// Two fingers up.
-nonisolated private func peace(_ p: AvatarPen, _ x: Double, _ y: Double, turn: Double, size: Double) {
+nonisolated func peace(_ p: AvatarPen, _ x: Double, _ y: Double, turn: Double, size: Double, flipped: Bool = false) {
     p.c.saveGState()
     p.c.translateBy(x: x, y: y)
     p.c.rotate(by: turn)
-    p.c.scaleBy(x: size, y: size)
+    p.c.scaleBy(x: flipped ? -size : size, y: size)
     p.line("M-6 -8L-13 -35M4 -10L11 -36", .outline, 15)
     p.line("M-6 -8L-13 -35M4 -10L11 -36", p.skin.base, 10.6)
     p.c.restoreGState()
-    p.hand(x, y, turn: turn, size: size)
+    p.hand(x, y, turn: turn, size: size, flipped: flipped)
 }

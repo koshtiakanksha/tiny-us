@@ -85,6 +85,10 @@ nonisolated final class AvatarPen {
     var sip: Double { Self.lift(time, 1.1, 1.5, 1.1, 2.6) }
     var reach: Double { Self.lift(time, 1.4, 2.2, 1.4, 1.2) }
 
+    /// Seconds since a mood began, and how far it has come up, from 0 to 1.
+    var beat: Double { min(time, Mood.length) }
+    var mood: Double { Self.lift(min(time, Mood.length - 0.01), 0.35, 2.8, 0.45, 0.7) }
+
     /// How big the bubble of gum is.
     var gum: Double { Self.lift(time, 2.2, 1, 0.7, 1.6) }
 

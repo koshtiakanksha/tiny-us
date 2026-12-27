@@ -29,6 +29,8 @@ struct MyDayTests {
         check(day, on(2, 7), .drinking)
         check(day, on(2, 8), .hangingOut)
         check(day, on(2, 9), .working)
+        check(day, on(2, 13), .eating)
+        check(day, on(2, 13, 30), .working)
         check(day, on(2, 17), .hangingOut)
         check(day, on(2, 23), .resting)
     }
@@ -163,5 +165,36 @@ struct MyDayTests {
         player.turn(to: .eating)
         player.playNextMood()
         #expect(store.pick()?.activity == .eating)
+    }
+
+    @Test func theSleepButtonComesAnHourBeforeBed() {
+        let day = MyDay()
+        #expect(!day.isNearBed(at: on(2, 21, 59), calendar: calendar))
+        #expect(day.isNearBed(at: on(2, 22), calendar: calendar))
+        #expect(day.isNearBed(at: on(2, 3), calendar: calendar))
+        #expect(!day.isNearBed(at: on(2, 7), calendar: calendar))
+    }
+
+    @Test func theCrownOnlyHasWhatYouDoTogetherAndHerDay() {
+        #expect(Activity.choices == [.breathing, nil, .studying])
+        for activity in Activity.allCases where ![.breathing, .studying].contains(activity) {
+            #expect(activity.crown == 1, "\(activity) belongs to her own day")
+        }
+        let store = ActivityStore(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!)
+        let player = Player(character: AvatarCharacter(look: .female), store: store)
+        player.turn(to: .studying)
+        player.stop()
+        #expect(store.pick()?.activity == .studying)
+
+        // Back to the middle: her day goes on at once, even while scrolling.
+        player.turn(to: nil)
+        #expect(player.activity.crown == 1)
+        player.stop()
+        #expect(store.pick() == nil)
+        player.follow(phone: PhoneNews(scrollingSince: .now))
+        player.turn(to: .breathing)
+        player.stop()
+        player.turn(to: nil)
+        #expect(player.activity == .scrolling)
     }
 }

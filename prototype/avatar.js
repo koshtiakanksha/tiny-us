@@ -294,6 +294,7 @@ function hand({c,line,fill,skin,skinDark},x,y,turn=0,size=1,flip=1){
  const d='M-13 9C-17-2 -14-13 -5-15C3-18 13-14 14-4C15 5 11 14 1 15C-6 16 -11 14 -13 9Z';line(d,LINE,4.4);fill(d,skin);line('M-5-14Q-3-7 -5-2M3-15Q5-8 3-3M10-11Q11-6 9-2',skinDark,1.6,.8);c.restore()
 }
 function steam({line},x,y,t,al=1){for(let i=0;i<3;i++){const u=(t*.28+i/3)%1,a=x-10+i*10,b=y-u*34;line(`M${a} ${b}q${5*Math.sin(t+i)}-7 0-13q${-5*Math.sin(t+i)}-6 0-11`,'#e9dfd8',3.4,al*.34*Math.sin(u*Math.PI))}}
+const P2=d=>new Path2D(d)
 const cut=(c,y=306)=>{const d=new Path2D();d.rect(-100,-200,520,200+y);c.clip(d)}   // poses end in the same flat line as the body
 const POSE={
  hanging:{name:'Hanging out'},
@@ -317,6 +318,16 @@ const POSE={
    c.translate(186,y);c.rotate(-tilt);c.translate(-186,-y)
    forearm(k,[[84,346],[108,y+52],[146,y+18]]);forearm(k,[[286,346],[262,y+52],[226,y+18]])
    hand(k,157,y+8,.35);hand(k,214,y+8,-.35,1,-1);c.restore()}},
+ eating:{name:'Eating',eyes:({sip})=>sip>.55?'happy':'down',
+  front(k){const {c,line,fill,glow,within,t,sip:u}=k,X=(a,b)=>a+(b-a)*u,hx=X(250,238),hy=X(236,214),x=X(204,197),y=X(252,196);c.save();cut(c)
+   steam(k,170,240,t,.8)
+   const food=new Path2D();food.ellipse(178,256,46,8,0,0,7);line(food,LINE,4.6);fill(food,'#c08a55');line('M146 255l8 2M166 252l9 1M196 258l9-2M186 252l5 2','#8fa58b',3.4,.9)
+   forearm(k,[[306,350],[304,X(300,292)],[hx+9,hy+16]])
+   line(`M${hx} ${hy}L${x+7} ${y-3}`,LINE,7);line(`M${hx} ${hy}L${x+7} ${y-3}`,'#a5a7b4',3.4)
+   const s=new Path2D();s.ellipse(x,y,9,6,-.3,0,7);line(s,LINE,4);fill(s,'#a5a7b4');const b=new Path2D();b.ellipse(x-1,y-3,6.5,4.5,-.3,0,7);fill(b,'#c08a55')
+   hand(k,hx,hy,-.5,1,-1)
+   const bowl='M132 256Q178 272 224 256Q224 298 196 302H160Q132 298 132 256Z';line(bowl,LINE,4.6);fill(bowl,'#d9cdbf');within(P2(bowl),()=>{glow(152,272,34,'#ffffff','66');glow(220,296,34,'#8a7565','88');line('M130 274Q178 290 226 274','#b98f8f',3,.7)})
+   forearm(k,[[58,346],[82,308],[126,290]]);hand(k,137,284,1,1);c.restore()}},
  walking:{name:'Walking',full:1,
   place(c,k){c.translate(160,8-(1-Math.cos(k.step*2))*1.6);c.scale(.795,.795);c.translate(-178,-6)},
   ground({c,line,fill,t}){const o=new Path2D();o.ellipse(164,306,62,8,0,0,7);fill(o,'#00000040');for(let i=0;i<5;i++){const x=((i*83-t*GROUND)%415+415)%415-45,h=7+i%3*4;line(`M${x} 312q-3 ${-h} -7 ${-h-1}M${x} 312q0 ${-h} 2 ${-h-5}M${x} 312q4 ${-h+1} 9 ${-h+1}`,'#6f8570',2.6,.75)}}},
@@ -593,13 +604,14 @@ function draw(c,look,time,doing='hanging',music=false){
 }
 
 // ---------- my day. Everyone sets their own. Times are minutes after midnight, days are 0 (Sunday) to 6 ----------
-const DAY={sleep:23*60,wake:7*60,works:true,workDays:[1,2,3,4,5],from:9*60,to:17*60,drink:'coffee'}
-const DRINK_TIME=60   // how long the morning drink lasts
+const DAY={sleep:23*60,wake:7*60,works:true,workDays:[1,2,3,4,5],from:9*60,to:17*60,lunch:13*60,drink:'coffee'}
+const DRINK_TIME=60,LUNCH_TIME=30   // how long the morning drink and lunch last
 const inside=(now,from,to)=>from===to?false:from<to?now>=from&&now<to:now>=from||now<to   // also works past midnight
 // What she does by the clock. Walking, stretching and scrolling come from sensors, and win over this.
 function doingAt(day,weekday,now){
  if(inside(now,day.sleep,day.wake))return'sleeping'
  if(inside(now,day.wake,(day.wake+DRINK_TIME)%1440))return'drinking'
+ if(inside(now,day.lunch,(day.lunch+LUNCH_TIME)%1440))return'eating'
  // Work that runs past midnight belongs to the day it started
  const started=day.from>day.to&&now<day.to?(weekday+6)%7:weekday
  if(day.works&&day.workDays.includes(started)&&inside(now,day.from,day.to))return'working'

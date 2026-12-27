@@ -2,9 +2,9 @@
 //  ContentView.swift
 //  TinyUs Watch App
 //
-//  The whole app: her, and one small word. Tap for a mood. Turn the crown, or
-//  swipe up and down, for an activity. "Breathing" and
-//  "studying" have a button to do it together, and "resting" one for the night.
+//  The whole app: her, and one small word. Tap for a mood. She follows your day
+//  by herself. Turn the crown, or swipe, one step up to study together and one
+//  step down to breathe together. Around bedtime there is a button for the night.
 //  Touch and hold her to switch between the stickers and the avatar.
 //
 
@@ -35,6 +35,7 @@ struct ContentView: View {
     @State private var motion = MotionSense()
     private let phone = PhoneLink.shared
     @State private var wearsHeadphones = false
+    @State private var isNearBed = false
     @AppStorage(ActivityStore.stickersKey, store: ActivityStore.shared) private var usesStickers = false
 
     private enum Question {
@@ -57,7 +58,7 @@ struct ContentView: View {
         }
         let player = Player(character: chosenCharacter(usesStickers: store.usesStickers), store: store)
         _player = State(initialValue: player)
-        _crown = State(initialValue: Double(Activity.allCases.firstIndex(of: player.activity)!))
+        _crown = State(initialValue: player.activity.crown)
         _showsHint = State(initialValue: !UserDefaults.standard.bool(forKey: Self.hintKey))
     }
 
@@ -82,7 +83,7 @@ struct ContentView: View {
                     withAnimation(.easeInOut(duration: 0.5)) { grounding = nil }
                 }
             } else if isSleeping {
-                SleepView(page: player.stillPage, thoughts: thoughts, isAwake: isAwake) {
+                SleepView(page: chosenCharacter(usesStickers: usesStickers).book(for: .resting).still, thoughts: thoughts, isAwake: isAwake) {
                     withAnimation(.easeInOut(duration: 0.5)) { isSleeping = false }
                 }
             } else if let remembered, isAwake {
@@ -161,7 +162,7 @@ struct ContentView: View {
         .digitalCrownRotation(
             $crown,
             from: 0,
-            through: Double(Activity.allCases.count - 1),
+            through: Double(Activity.choices.count - 1),
             by: 1,
             sensitivity: .low,
             isContinuous: false,
@@ -169,9 +170,9 @@ struct ContentView: View {
         )
         .digitalCrownAccessory(.hidden)
         .onChange(of: crown) {
-            let new = Activity.allCases[Int(crown.rounded())]
-            guard new != player.activity else { return }
-            player.turn(to: new)
+            let position = Int(crown.rounded())
+            guard position != Int(player.activity.crown) else { return }
+            player.turn(to: Activity.choices[position])
             hideHint()
         }
     }
@@ -203,7 +204,7 @@ struct ContentView: View {
             togetherButton("breathe") { ask(.which) }
         } else if player.activity == .studying, !showsHint {
             togetherButton("study") { ask(.studyLength) }
-        } else if player.activity == .resting, !showsHint {
+        } else if player.activity == .resting || isNearBed, !showsHint {
             togetherButton("sleep") {
                 withAnimation(.easeInOut(duration: 0.8)) { isSleeping = true }
             }
@@ -214,6 +215,9 @@ struct ContentView: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 3)
                 .background(Color.night, in: Capsule())
+                // A mood needs the room for her arms.
+                .opacity(player.mood == nil || showsHint ? 1 : 0)
+                .animation(.easeInOut(duration: 0.3), value: player.mood)
                 .allowsHitTesting(false)
         }
     }
@@ -305,8 +309,9 @@ struct ContentView: View {
         withAnimation(.easeInOut(duration: 0.5)) {
             player.follow(moving: motion.movement, phone: phone.news)
         }
+        isNearBed = MyDay.load().isNearBed(at: .now)
         // The crown has to know where she is now.
-        crown = Double(Activity.allCases.firstIndex(of: player.activity)!)
+        crown = player.activity.crown
     }
 
     /// On top of whatever she is doing.
@@ -352,7 +357,7 @@ struct ContentView: View {
 
     /// A swipe moves the crown's own value, so the two always agree.
     private func step(by amount: Double) {
-        crown = min(max(crown.rounded() + amount, 0), Double(Activity.allCases.count - 1))
+        crown = min(max(crown.rounded() + amount, 0), Double(Activity.choices.count - 1))
     }
 
     private func hideHint() {

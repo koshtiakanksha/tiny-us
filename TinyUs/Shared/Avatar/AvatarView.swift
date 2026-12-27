@@ -20,16 +20,22 @@ final class AvatarStage {
 
     /// Pictures a second. Enough for a slow sway, and kind to the battery: one
     /// picture takes a Series 11 about 30 ms.
-    /// Walking is quicker, so it needs more to look smooth.
-    private var pace: Double { scene.pose == .walking ? 15 : 10 }
+    /// Walking and moods are quicker, so they need more to look smooth.
+    private var pace: Double {
+        switch scene.pose {
+        case .walking, .mood: 15
+        default: 10
+        }
+    }
     nonisolated static let pixels = 360
 
     /// Views that show the same thing share one stage, so it is only drawn once.
     private static var open: [Scene: AvatarStage] = [:]
 
     static func shared(for scene: Scene) -> AvatarStage {
+        // Forget the ones nobody is looking at. A mood has to start again then.
+        if case .mood = scene.pose { open = open.filter { $0.value.viewers > 0 } }
         if let stage = open[scene] { return stage }
-        // Forget the ones nobody is looking at.
         open = open.filter { $0.value.viewers > 0 }
         let stage = AvatarStage(scene)
         open[scene] = stage
@@ -41,15 +47,20 @@ final class AvatarStage {
     /// How many views show her now. She only moves while there is at least one.
     @ObservationIgnored private var viewers = 0
     @ObservationIgnored private var moving: Task<Void, Never>?
-    @ObservationIgnored private var time = AvatarPainter.stillTime
+    @ObservationIgnored private var time: Double
 
     init(_ scene: Scene) {
         self.scene = scene
+        time = scene.pose.startTime
         picture = AvatarPainter.picture(of: scene.look, doing: scene.pose, headphones: scene.hasHeadphones, at: time, pixels: Self.pixels)
     }
 
     func arrive(isStill: Bool) {
         viewers += 1
+        if isStill, time != scene.pose.stillTime, moving == nil {
+            time = scene.pose.stillTime
+            picture = AvatarPainter.picture(of: scene.look, doing: scene.pose, headphones: scene.hasHeadphones, at: time, pixels: Self.pixels)
+        }
         setStill(isStill)
     }
 

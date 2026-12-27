@@ -38,21 +38,24 @@ final class TapTests: XCTestCase {
     }
 
     func testTheCrownPicksAnActivityAndSheRemembers() {
-        let her = open(startingWith: "studying")
-        XCTAssertEqual(value(her), "studying")
+        let her = open(startingWith: "breathing")
+        XCTAssertEqual(value(her), "breathing")
 
         // One full turn is more than enough to reach the last one.
         XCUIDevice.shared.rotateDigitalCrown(delta: 1.5)
-        XCTAssertEqual(value(her), "scrolling")
+        XCTAssertEqual(value(her), "studying")
 
-        // Go back a little, wait for it to be saved, then open the app again.
-        XCUIDevice.shared.rotateDigitalCrown(delta: -0.25)
-        let picked = value(her)
-        // "resting" is what a new install shows, so it wouldn't prove anything.
-        XCTAssertFalse(["breathing", "resting"].contains(picked), "picked \(picked)")
+        // Wait for it to be saved, then open the app again.
         Thread.sleep(forTimeInterval: 2)
         XCUIApplication().terminate()
-        XCTAssertEqual(value(open()), picked)
+        XCTAssertEqual(value(open()), "studying")
+
+        // Back to the middle: her own day, and that is remembered too.
+        her.swipeDown()
+        XCTAssertFalse(["breathing", "studying"].contains(value(her)), value(her))
+        Thread.sleep(forTimeInterval: 2)
+        XCUIApplication().terminate()
+        XCTAssertFalse(["breathing", "studying"].contains(value(open())))
     }
 
     func testScrollingAndHeadphonesFromTheIPhone() {
@@ -68,16 +71,17 @@ final class TapTests: XCTestCase {
     func testSwipingChangesTheActivityLikeTheCrown() {
         let her = open(startingWith: "walking")
         her.swipeUp()
-        XCTAssertEqual(value(her), "resting")
-        her.swipeDown()
-        her.swipeDown()
         XCTAssertEqual(value(her), "studying")
-        // Already at the first one, so nothing happens.
-        her.swipeDown()
+        // Already at the last one, so nothing happens.
+        her.swipeUp()
         XCTAssertEqual(value(her), "studying")
+        her.swipeDown()
+        XCTAssertFalse(["breathing", "studying"].contains(value(her)), value(her))
+        her.swipeDown()
+        XCTAssertEqual(value(her), "breathing")
         // The crown carries on from where the swipes ended.
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.25)
-        XCTAssertEqual(value(her), "walking")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 1.5)
+        XCTAssertEqual(value(her), "studying")
     }
 
     func testTheHintLeavesOnceSheIsUsed() {

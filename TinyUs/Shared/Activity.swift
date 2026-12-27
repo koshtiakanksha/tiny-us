@@ -7,12 +7,18 @@
 
 import Foundation
 
-/// The raw value is both the word on screen and what gets saved. The order is
-/// the order of the crown.
+/// The raw value is both the word on screen and what gets saved.
 enum Activity: String, CaseIterable {
     case studying, walking, resting, eating, working, breathing
     case hangingOut = "hanging out"
     case drinking, stretching, scrolling
+
+    /// Everything on the crown. Only the two things you do together are a choice.
+    /// Nil is in the middle: her own day, where the rest happens by itself.
+    static let choices: [Activity?] = [.breathing, nil, .studying]
+
+    /// Where the crown is when she does this.
+    var crown: Double { Double(Self.choices.firstIndex(of: self) ?? 1) }
 
     /// The word on screen. For the morning drink, that's the drink itself.
     var word: String { self == .drinking ? MyDay.load().drink.rawValue : rawValue }
@@ -62,6 +68,12 @@ struct ActivityStore {
         guard let time = defaults.object(forKey: timeKey) as? Date else { return nil }
         let ago = now.timeIntervalSince(time)
         return ago >= 0 && ago < Self.choiceLasts ? Pick(activity: load(), time: time) : nil
+    }
+
+    /// Nothing picked any more: her own day goes on.
+    func clear() {
+        defaults.removeObject(forKey: timeKey)
+        onChange()
     }
 
     func save(_ activity: Activity, at now: Date = .now) {

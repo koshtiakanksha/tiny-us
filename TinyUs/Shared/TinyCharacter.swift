@@ -118,9 +118,9 @@ struct AvatarCharacter: TinyCharacter {
     }
 
     func book(for mood: Mood) -> FlipBook {
-        // Her faces for the moods come later. Until then she stays herself.
-        let pages = Array(repeating: Page.avatar(look, .hanging), count: Mood.frameCount)
-        return FlipBook(pages: pages, still: pages[0], onlyPage: pages[0])
+        // The mood moves by itself. The pages only keep it on screen until its end.
+        let page = Page.avatar(look, .mood(mood))
+        return FlipBook(pages: Array(repeating: page, count: 30), times: 1, still: page, onlyPage: page)
     }
 
     func book(for moment: Moment) -> FlipBook {
@@ -131,14 +131,14 @@ struct AvatarCharacter: TinyCharacter {
     private func pose(for activity: Activity) -> AvatarPose {
         switch activity {
         case .resting: .sleeping
+        case .eating: .eating
         case .walking: .walking
         case .working: .working
         case .breathing: .calm
         case .drinking: .drinking(drink)
         case .stretching: .stretching
         case .scrolling: .scrolling
-        // Eating has no drawing of its own yet.
-        case .hangingOut, .eating, .studying: .hanging
+        case .hangingOut, .studying: .hanging
         }
     }
 }

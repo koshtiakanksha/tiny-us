@@ -34,6 +34,11 @@ final class Player {
     private var playing: Task<Void, Never>?
     /// The crown moved, but the choice isn't saved yet.
     private var isTurning = false
+    /// What the crown is on now. Nil is her own day.
+    private var choice: Activity?
+    /// The last news, for going back to her own day.
+    private var movement = Movement.none
+    private var phoneNews: PhoneNews?
 
     init(
         character: any TinyCharacter = StickerCharacter(),
@@ -60,6 +65,8 @@ final class Player {
     /// Your day goes on, and she changes by herself. What you picked stays saved,
     /// so she can go back to it. A mood or a turning crown is left alone.
     func follow(moving: Movement = .none, phone: PhoneNews? = nil, at now: Date = .now) {
+        movement = moving
+        phoneNews = phone
         let day = MyDay.load(from: store.defaults)
         let new = day.activity(at: now, moving: moving, phone: phone, pick: store.pick(at: now))
         guard new != activity, mood == nil, !isTurning else { return }
@@ -114,13 +121,16 @@ final class Player {
 
     /// If the crown had only just stopped, keep that choice too.
     private func keepTurn() {
-        if isTurning { store.save(activity) }
+        guard isTurning else { return }
         isTurning = false
+        if let choice { store.save(choice) } else { store.clear() }
     }
 
     /// Called at every click of the crown. She changes at once, but the choice
     /// is only saved and played when the crown has stopped for a moment.
-    func turn(to new: Activity) {
+    /// Nil goes back to her own day.
+    func turn(to choice: Activity?) {
+        let new = choice ?? MyDay.load(from: store.defaults).activity(at: .now, moving: movement, phone: phoneNews)
         guard new != activity else { return }
         playing?.cancel()
         mood = nil
@@ -128,11 +138,11 @@ final class Player {
         moment = nil
         activity = new
         page = stillPage
+        self.choice = choice
         isTurning = true
         playing = Task {
             guard (try? await Task.sleep(for: settleTime)) != nil else { return }
-            store.save(new)
-            isTurning = false
+            keepTurn()
             playActivity()
         }
     }

@@ -37,6 +37,7 @@ function myDay(){
  const time=(text,key)=>{const l=document.createElement('label'),i=document.createElement('input');i.type='time';i.value=asTime(day[key]);i.dataset.key=key;i.onchange=()=>{if(!i.value)return;const [h,m]=i.value.split(':');day[key]=h*60+ +m;show()};l.append(text,i);box.append(l)}
  title('Sleep');time('I go to bed at','sleep');time('I get up at','wake')
  title('Morning drink');const d=row();for(const v in DRINKS)button(d,DRINKS[v].name,'',day.drink===v,()=>{day.drink=v;doing='drinking';refresh()}).dataset.pick='drink '+v
+ title('Lunch');time('I have lunch at','lunch')
  title('Work or classes');const w=row();button(w,'Yes','',day.works,()=>{day.works=true;refresh()}).dataset.pick='works yes';button(w,'No','',!day.works,()=>{day.works=false;refresh()}).dataset.pick='works no'
  if(day.works){const r=row();['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach((n,i)=>button(r,n,'',day.workDays.includes(i),()=>{day.workDays=day.workDays.includes(i)?day.workDays.filter(x=>x!==i):[...day.workDays,i];refresh()}).dataset.pick='day '+i);time('I start at','from');time('I finish at','to')}
  title('Try it: what will I be doing on a '+(day.works&&day.workDays.length?'work day':'normal day')+'?')
