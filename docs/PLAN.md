@@ -80,6 +80,7 @@ Done when: you can save a thought in the dark without waking up properly.
   - If "Stop Scrolling" never arrives, scrolling ends by itself after 30 minutes
   - Headphones are something she wears on top of any activity: the Shortcuts actions Headphones On and Headphones Off. Resting with headphones, she nods gently. On stickers she stays on one picture, and the tapped moods have no headphones
   - The watch face doesn't show scrolling or headphones yet. That comes with the watch face step
+  - Paused here on 26 December 2026. Open problem: the Shortcuts automations are set up, but nothing changed on the watch. The four actions did save on the iPhone when started from the Mac. Next: find out whether she was looking at the watch face or the open app, whether the automations run, and whether the news reaches the watch. After that, the watch face
   - Everyone sets their own day next to their avatar, in "My day": bedtime, getting up, work days and hours, coffee, chai or tea
   - Order: the poses on the Mac (done), then on the watch (done, movement still to be tried on a real walk), then scrolling with the iPhone app (the link works on the real iPhone and watch; the Shortcuts automations still have to be set up), then the watch face
   - Until the maker is on the iPhone, everyone has the same day: bed at 11 pm, up at 7, work Monday to Friday from 9 to 5, coffee
