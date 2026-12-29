@@ -22,7 +22,7 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .onChange(of: scenePhase) {
             switch scenePhase {
-            case .active: DayKeeper.shared.refresh()
+            case .active: DayKeeper.shared.fetch()
             case .background:
                 WatchLink.shared.finish()
                 DayKeeper.shared.askForRefresh()

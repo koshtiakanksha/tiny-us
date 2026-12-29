@@ -14,6 +14,7 @@ struct MyDayView: View {
     private let link = WatchLink.shared
     @State private var showsSetup = false
     @State private var showsCalendars = false
+    @State private var showsAll = false
     @Environment(\.openURL) private var openURL
 
     private var day: MyDay { keeper.day }
@@ -29,6 +30,7 @@ struct MyDayView: View {
             }
             .padding(20)
         }
+        .refreshable { keeper.fetch() }
         .background(Color.night)
         .sheet(isPresented: $showsSetup) { SetupView(look: look) }
         .sheet(isPresented: $showsCalendars) { CalendarsView() }
@@ -66,11 +68,18 @@ struct MyDayView: View {
             }
         case .allowed:
             section("Coming up") {
-                let next = keeper.items.filter { $0.end > .now }.prefix(5)
+                let all = keeper.items.filter { $0.end > .now }, next = all.prefix(showsAll ? all.count : 5)
                 if next.isEmpty { note("Nothing in the next days.") }
                 ForEach(next) { event($0) }
+                if all.count > 5 {
+                    Button(showsAll ? "Show fewer" : "Show all \(all.count)") { withAnimation { showsAll.toggle() } }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Color.softText)
+                        .frame(minHeight: 44)
+                        .padding(.horizontal, 4)
+                }
                 if !next.isEmpty { note("Is a guess wrong? Tap it. It's remembered for every event with that name.") }
-                Button { showsCalendars = true } label: { goOn("Calendars and accounts") }
+                Button { showsCalendars = true } label: { goOn("Calendars") }
                     .buttonStyle(.plain)
             }
         }
@@ -78,6 +87,8 @@ struct MyDayView: View {
 
     private func event(_ item: DayKeeper.Item) -> some View {
         row {
+            // The colour of its calendar.
+            Circle().fill(item.colour).frame(width: 8, height: 8).padding(.trailing, 4).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title.isEmpty ? "No title" : item.title).lineLimit(1)
                 Text(when(item))
@@ -201,31 +212,36 @@ private func note(_ text: String) -> some View {
         .padding(.horizontal, 4)
 }
 
-/// Which calendars count, sorted by account.
+/// Which accounts count. One switch each, and more only if you ask for it.
 struct CalendarsView: View {
     private let keeper = DayKeeper.shared
+    @State private var opened: String?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
+                VStack(alignment: .leading, spacing: 8) {
                     ForEach(keeper.accounts) { account in
-                        section(account.name) {
+                        accountRow(account)
+                        if opened == account.id {
                             ForEach(account.calendars) { entry in
-                                row {
-                                    Circle().fill(entry.colour).frame(width: 10, height: 10).accessibilityHidden(true)
-                                    Toggle(entry.name, isOn: Binding { entry.isOn } set: { keeper.turn(entry, on: $0) })
-                                        .tint(Color(hex: 0x8a7ba0))
-                                }
+                                Toggle(entry.name, isOn: Binding { entry.isOn } set: { keeper.turn([entry], on: $0) })
+                                    .tint(Color(hex: 0x8a7ba0))
+                                    .frame(minHeight: 44)
+                                    .padding(.leading, 32)
+                                    .padding(.trailing, 16)
                             }
                         }
                     }
                     NavigationLink { AddCalendarView() } label: { goOn("Add Google or Outlook") }
                         .buttonStyle(.plain)
+                        .padding(.top, 18)
+                    note("Pull down to look again. A new account can take a few minutes.")
                 }
                 .padding(20)
             }
+            .refreshable { keeper.fetch() }
             .background(Color.night)
             .navigationTitle("Calendars")
             .navigationBarTitleDisplayMode(.inline)
@@ -237,6 +253,39 @@ struct CalendarsView: View {
         .foregroundStyle(Color.words)
         .tint(Color.softText)
         .preferredColorScheme(.dark)
+    }
+
+    private func accountRow(_ account: DayKeeper.Account) -> some View {
+        row {
+            Button {
+                withAnimation(.easeInOut(duration: 0.25)) { opened = opened == account.id ? nil : account.id }
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(account.name).lineLimit(1)
+                        if account.calendars.count > 1 {
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 11, weight: .semibold))
+                                .rotationEffect(.degrees(opened == account.id ? 180 : 0))
+                                .foregroundStyle(Color.quietText)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    Text(account.summary)
+                        .font(.system(.footnote, design: .rounded))
+                        .foregroundStyle(Color.quietText)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            // With one calendar there is nothing more to choose.
+            .allowsHitTesting(account.calendars.count > 1)
+            .accessibilityHint(account.calendars.count > 1 ? "Shows its calendars" : "")
+            Toggle(account.name, isOn: Binding { account.isOn } set: { keeper.turn(account.calendars, on: $0) })
+                .labelsHidden()
+                .tint(Color(hex: 0x8a7ba0))
+        }
     }
 }
 

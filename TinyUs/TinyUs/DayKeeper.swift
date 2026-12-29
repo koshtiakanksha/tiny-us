@@ -25,11 +25,22 @@ final class DayKeeper {
         let start: Date
         let end: Date
         let kind: EventKind
+        let colour: Color
     }
+    /// One row with one switch. A calendar added by link has a row of its own.
     struct Account: Identifiable {
         let id: String
         let name: String
         let calendars: [Entry]
+        /// What it has for the next 7 days.
+        let events: Int
+        let wholeDays: Int
+
+        var isOn: Bool { calendars.contains(where: \.isOn) }
+        var summary: String {
+            if events > 0 { return events == 1 ? "1 event this week" : "\(events) events this week" }
+            return wholeDays > 0 ? "Only whole-day events this week" : "Nothing this week"
+        }
     }
     struct Entry: Identifiable {
         let id: String
@@ -86,8 +97,8 @@ final class DayKeeper {
         refresh()
     }
 
-    func turn(_ entry: Entry, on: Bool) {
-        switched[entry.id] = on
+    func turn(_ entries: [Entry], on: Bool) {
+        for entry in entries { switched[entry.id] = on }
         write(switched, "calendarChoices")
         refresh()
     }
@@ -99,6 +110,16 @@ final class DayKeeper {
     }
 
     // MARK: Reading the calendar
+
+    /// Looks again from the start, and asks iOS to fetch what is new from Google
+    /// and Outlook. That takes a moment, and then the calendar says it changed.
+    func fetch() {
+        if access == .allowed {
+            calendars.reset()
+            calendars.refreshSourcesIfNecessary()
+        }
+        refresh()
+    }
 
     func refresh() {
         access = switch EKEventStore.authorizationStatus(for: .event) {
@@ -112,30 +133,22 @@ final class DayKeeper {
             return change { $0.events = [] }
         }
 
-        // Asks iOS to fetch what is new from Google and Outlook.
-        calendars.refreshSourcesIfNecessary()
-        let all = calendars.calendars(for: .event)
-        accounts = Dictionary(grouping: all) { $0.source?.sourceIdentifier ?? "" }.map { id, list in
-            Account(id: id, name: list[0].source?.title ?? "Other", calendars: list.map {
-                Entry(id: $0.calendarIdentifier, name: $0.title, colour: Color(cgColor: $0.cgColor), isOn: isOn($0))
-            }.sorted { $0.name.localizedCompare($1.name) == .orderedAscending })
-        }.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
-
-        let chosen = all.filter(isOn)
-        // An empty list would mean "all calendars" to EventKit, so stop here.
-        guard !chosen.isEmpty else {
-            items = []
-            return change { $0.events = [] }
-        }
+        let all = calendars.calendars(for: .event).filter(isUseful)
         let today = Calendar.current.startOfDay(for: .now)
-        let search = calendars.predicateForEvents(withStart: today, end: today + 8 * 86_400, calendars: chosen)
-        items = calendars.events(matching: search).filter(isReal).map { event in
+        // An empty list would mean "all calendars" to EventKit, so stop here.
+        let found = all.isEmpty ? [] : calendars.events(matching:
+            calendars.predicateForEvents(withStart: today, end: today + 8 * 86_400, calendars: all))
+        accounts = sorted(all, with: found)
+
+        let on = Set(all.filter(isOn).map(\.calendarIdentifier))
+        items = found.filter { on.contains($0.calendar.calendarIdentifier) && isReal($0) }.map { event in
             let title = event.title ?? ""
             let others = event.attendees?.contains { !$0.isCurrentUser } ?? false
             return Item(
                 id: "\(event.eventIdentifier ?? title) \(event.startDate.timeIntervalSince1970)",
                 title: title, start: event.startDate, end: event.endDate,
-                kind: fixes[Self.name(title)] ?? .guess(title: title, hasGuests: others)
+                kind: fixes[Self.name(title)] ?? .guess(title: title, hasGuests: others),
+                colour: Color(cgColor: event.calendar.cgColor)
             )
         }.sorted { $0.start < $1.start }
 
@@ -145,9 +158,33 @@ final class DayKeeper {
         }
     }
 
-    private func isOn(_ calendar: EKCalendar) -> Bool {
-        // A calendar added by link counts too. Holidays do no harm: those last all day.
-        switched[calendar.calendarIdentifier] ?? (calendar.type != .birthday)
+    private func isOn(_ calendar: EKCalendar) -> Bool { switched[calendar.calendarIdentifier] ?? true }
+
+    /// Birthdays and holidays last all day, so they never change what you do.
+    /// They would only make the list longer.
+    private func isUseful(_ calendar: EKCalendar) -> Bool {
+        guard calendar.type != .birthday else { return false }
+        guard calendar.type == .subscription else { return true }
+        let year = calendars.events(matching: calendars.predicateForEvents(withStart: .now, end: .now + 365 * 86_400, calendars: [calendar]))
+        return year.isEmpty || year.contains { !$0.isAllDay }
+    }
+
+    private func sorted(_ all: [EKCalendar], with events: [EKEvent]) -> [Account] {
+        let groups = Dictionary(grouping: all) {
+            $0.type == .subscription ? $0.calendarIdentifier : $0.source?.sourceIdentifier ?? ""
+        }
+        return groups.map { id, list in
+            let ids = Set(list.map(\.calendarIdentifier))
+            let mine = events.filter { ids.contains($0.calendar.calendarIdentifier) }
+            return Account(
+                id: id, name: (list[0].type == .subscription ? list[0].title : list[0].source?.title) ?? "Other",
+                calendars: list.map {
+                    Entry(id: $0.calendarIdentifier, name: $0.title, colour: Color(cgColor: $0.cgColor), isOn: isOn($0))
+                }.sorted { $0.name.localizedCompare($1.name) == .orderedAscending },
+                events: mine.filter { isReal($0) && $0.endDate > .now }.count,
+                wholeDays: mine.filter(\.isAllDay).count
+            )
+        }.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
     }
 
     /// Something you really go to, at a real time.

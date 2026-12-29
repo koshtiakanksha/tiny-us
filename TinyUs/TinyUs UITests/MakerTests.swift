@@ -108,8 +108,9 @@ final class MakerTests: XCTestCase {
         XCTAssertTrue(menu("Pottery", "Class").waitForExistence(timeout: 5))
         keepPicture("day-fixed")
 
-        app.buttons["Calendars and accounts"].tap()
+        app.buttons["Calendars"].tap()
         XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Birthdays"].exists || app.staticTexts["US Holidays"].exists, "they last all day")
         keepPicture("calendars")
         app.buttons["Add Google or Outlook"].tap()
         let field = app.textFields["Paste the ICS link"]
