@@ -45,7 +45,7 @@ final class DayKeeper {
 
     /// Your corrections, by title: fix a class once and it is right every week.
     private var fixes: [String: EventKind]
-    /// Only the calendars you switched yourself. The rest follow `isUsual`.
+    /// Only the calendars you switched yourself. The rest are on.
     private var switched: [String: Bool]
 
     private let calendars = EKEventStore()
@@ -112,6 +112,8 @@ final class DayKeeper {
             return change { $0.events = [] }
         }
 
+        // Asks iOS to fetch what is new from Google and Outlook.
+        calendars.refreshSourcesIfNecessary()
         let all = calendars.calendars(for: .event)
         accounts = Dictionary(grouping: all) { $0.source?.sourceIdentifier ?? "" }.map { id, list in
             Account(id: id, name: list[0].source?.title ?? "Other", calendars: list.map {
@@ -144,8 +146,8 @@ final class DayKeeper {
     }
 
     private func isOn(_ calendar: EKCalendar) -> Bool {
-        // Birthdays and calendars you only follow, such as holidays, start off.
-        switched[calendar.calendarIdentifier] ?? (calendar.type != .birthday && calendar.type != .subscription)
+        // A calendar added by link counts too. Holidays do no harm: those last all day.
+        switched[calendar.calendarIdentifier] ?? (calendar.type != .birthday)
     }
 
     /// Something you really go to, at a real time.

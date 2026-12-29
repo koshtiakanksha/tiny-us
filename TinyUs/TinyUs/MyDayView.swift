@@ -70,7 +70,7 @@ struct MyDayView: View {
                 if next.isEmpty { note("Nothing in the next days.") }
                 ForEach(next) { event($0) }
                 if !next.isEmpty { note("Is a guess wrong? Tap it. It's remembered for every event with that name.") }
-                Button { showsCalendars = true } label: { goOn("Choose calendars") }
+                Button { showsCalendars = true } label: { goOn("Calendars and accounts") }
                     .buttonStyle(.plain)
             }
         }
@@ -221,7 +221,8 @@ struct CalendarsView: View {
                             }
                         }
                     }
-                    note("Is Google or Outlook missing? Open the iPhone's Settings, then Apps, Calendar, Calendar Accounts, Add Account.")
+                    NavigationLink { AddCalendarView() } label: { goOn("Add Google or Outlook") }
+                        .buttonStyle(.plain)
                 }
                 .padding(20)
             }

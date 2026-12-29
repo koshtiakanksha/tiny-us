@@ -108,9 +108,18 @@ final class MakerTests: XCTestCase {
         XCTAssertTrue(menu("Pottery", "Class").waitForExistence(timeout: 5))
         keepPicture("day-fixed")
 
-        app.buttons["Choose calendars"].tap()
+        app.buttons["Calendars and accounts"].tap()
         XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 5))
         keepPicture("calendars")
+        app.buttons["Add Google or Outlook"].tap()
+        let field = app.textFields["Paste the ICS link"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        keepPicture("calendars-add")
+        while !field.isHittable { app.swipeUp() }
+        field.tap()
+        field.typeText("hello\n")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'That isn'")).firstMatch.waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Done"].tap()
 
         app.launchArguments = []

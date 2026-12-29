@@ -96,4 +96,13 @@ struct CalendarTests {
         let data = try JSONEncoder().encode(day)
         #expect(data.count < 20_000)
     }
+
+    @Test func onlyRealCalendarLinksAreAccepted() {
+        let outlook = "https://outlook.office365.com/owa/calendar/abc%40school/def/calendar.ics"
+        #expect(CalendarLink.read("  \(outlook)\n")?.absoluteString == outlook.replacingOccurrences(of: "https", with: "webcal"))
+        #expect(CalendarLink.read("webcal://example.com/a.ics")?.scheme == "webcal")
+        for wrong in ["", "hello", "https://example.com", "https://outlook.office365.com/owa/calendar/abc/calendar.html", "javascript:alert(1)", "tel:123"] {
+            #expect(CalendarLink.read(wrong) == nil, "\(wrong)")
+        }
+    }
 }
