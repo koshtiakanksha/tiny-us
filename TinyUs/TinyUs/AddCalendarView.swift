@@ -17,13 +17,14 @@ struct AddCalendarView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 30) {
                 steps("Google or Outlook", [
-                    "Open the iPhone's Settings",
-                    "Tap Apps, then Calendar, then Calendar Accounts",
+                    "Tap Open Settings here below. On the TinyUs page? Tap the back arrow first",
+                    "Tap Apps if you see it (at the bottom), then Calendar, then Calendar Accounts",
                     "Tap Add Account",
                     "Choose Google, or Outlook.com. For work or school, choose Microsoft Exchange",
                     "Sign in, and leave Calendars on",
                     "Come back here. It's in the list by itself",
                 ])
+                OpenSettingsButton().buttonStyle(QuietButton())
                 note("You can add as many accounts as you like. Signing in to the Outlook or Gmail app isn't enough, because those keep their calendar to themselves.")
 
                 VStack(alignment: .leading, spacing: 14) {
@@ -45,12 +46,8 @@ struct AddCalendarView: View {
                         .background(Color.choice, in: .rect(cornerRadius: 16))
                     if let problem { note(problem) }
                     Button("Add calendar", action: addLink)
-                        .buttonStyle(.plain)
-                        .padding(.horizontal, 24)
-                        .frame(minHeight: 48)
-                        .background(Color.chosen, in: .capsule)
+                        .buttonStyle(QuietButton())
                         .disabled(link.isEmpty)
-                        .opacity(link.isEmpty ? 0.5 : 1)
                     note("Anyone with this link can see that calendar, so keep it to yourself. Changes can take a few hours to arrive.")
                 }
             }
@@ -80,12 +77,7 @@ struct AddCalendarView: View {
                 .font(.system(.subheadline, design: .rounded))
                 .foregroundStyle(Color.quietText)
                 .accessibilityAddTraits(.isHeader)
-            ForEach(steps.indices, id: \.self) { i in
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text("\(i + 1)").foregroundStyle(Color.quietText)
-                    Text(steps[i])
-                }
-            }
+            StepList(steps: steps)
         }
     }
 

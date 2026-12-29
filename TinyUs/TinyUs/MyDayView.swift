@@ -237,6 +237,8 @@ struct CalendarsView: View {
                     NavigationLink { AddCalendarView() } label: { goOn("Add Google or Outlook") }
                         .buttonStyle(.plain)
                         .padding(.top, 18)
+                    NavigationLink { MissingCalendarView() } label: { goOn("Something missing?") }
+                        .buttonStyle(.plain)
                     note("Pull down to look again. A new account can take a few minutes.")
                 }
                 .padding(20)

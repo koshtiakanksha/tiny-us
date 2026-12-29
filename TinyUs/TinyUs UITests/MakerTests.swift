@@ -132,4 +132,49 @@ final class MakerTests: XCTestCase {
         app.swipeUp()
         keepPicture("day-bottom")
     }
+
+    /// Follows the same taps the screen asks for.
+    func testTheButtonsGoToCalendarAndToSettings() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-run", "events"]
+        app.launch()
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow Full Access"].firstMatch
+        if allow.waitForExistence(timeout: 3) { allow.tap() }
+        app.buttons["My day"].tap()
+        let calendars = app.buttons["Calendars"]
+        XCTAssertTrue(calendars.waitForExistence(timeout: 10))
+        calendars.tap()
+        app.buttons["Something missing?"].tap()
+        XCTAssertTrue(app.buttons["Open Calendar"].waitForExistence(timeout: 5))
+        keepPicture("missing")
+
+        app.buttons["Open Calendar"].tap()
+        XCTAssertTrue(XCUIApplication(bundleIdentifier: "com.apple.mobilecal").wait(for: .runningForeground, timeout: 10))
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        sleep(2)
+
+        app.buttons["Open Settings"].tap()
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 10))
+        func item(_ name: String) -> XCUIElement {
+            settings.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
+        }
+        // iOS opens the TinyUs page or the main page. The steps fit both.
+        XCTAssertTrue(settings.staticTexts.firstMatch.waitForExistence(timeout: 30))
+        sleep(2)
+        keepPicture("settings-1")
+        if !settings.staticTexts["General"].exists { settings.navigationBars.buttons.firstMatch.tap() }
+        for _ in 0..<6 where settings.staticTexts["General"].exists || !item("Calendar").exists {
+            if item("Apps").exists, item("Apps").isHittable { item("Apps").tap(); break }
+            settings.swipeUp()
+        }
+        let calendar = item("Calendar")
+        XCTAssertTrue(calendar.waitForExistence(timeout: 10))
+        keepPicture("settings-2")
+        calendar.tap()
+        let accounts = settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Calendar Accounts'")).firstMatch
+        XCTAssertTrue(accounts.waitForExistence(timeout: 5))
+        keepPicture("settings-3")
+    }
 }
