@@ -2,7 +2,8 @@
 //  WatchLink.swift
 //  TinyUs (iPhone)
 //
-//  Tells the watch when you pick up your phone, and when you wear headphones.
+//  Tells the watch when you pick up your phone, when you wear headphones, and
+//  what your avatar looks like.
 //
 
 import Observation
@@ -20,6 +21,10 @@ final class WatchLink: NSObject, WCSessionDelegate {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(news), forKey: Self.key) }
     }
     private static let key = "news"
+    /// The last message didn't leave, so it goes as soon as the watch is there.
+    private var isUnsent = UserDefaults.standard.bool(forKey: "isUnsent") {
+        didSet { UserDefaults.standard.set(isUnsent, forKey: "isUnsent") }
+    }
 
     private static func saved() -> PhoneNews {
         UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(PhoneNews.self, from: $0) } ?? PhoneNews()
@@ -55,6 +60,39 @@ final class WatchLink: NSObject, WCSessionDelegate {
         await send(toFace: isNew)
     }
 
+    // MARK: The avatar
+
+    /// Some of the 50 watch face updates a day stay free for scrolling.
+    private static let keptForScrolling = 20
+    @ObservationIgnored private var sendingLook: Task<Void, Never>?
+
+    /// The app on the watch changes when you stop tapping for a moment. The
+    /// watch face waits a little longer, because it has fewer updates.
+    func show(_ look: AvatarLook) {
+        news.look = look
+        isUnsent = true
+        sendingLook?.cancel()
+        sendingLook = Task {
+            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            await send(toFace: false)
+            guard (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+            sendingLook = nil
+            await sendLookToFace()
+        }
+    }
+
+    /// You left the app, so don't wait any longer.
+    func finishLook() {
+        guard let waiting = sendingLook else { return }
+        waiting.cancel()
+        sendingLook = nil
+        Task { await sendLookToFace() }
+    }
+
+    private func sendLookToFace() async {
+        await send(toFace: WCSession.default.remainingComplicationUserInfoTransfers > Self.keptForScrolling)
+    }
+
     /// Always sends everything, because the watch only keeps the last message.
     private func send(toFace: Bool) async {
         start()
@@ -66,7 +104,12 @@ final class WatchLink: NSObject, WCSessionDelegate {
         news.sent = .now
         // If this fails, she just carries on with her day. No error is shown.
         let session = WCSession.default
-        try? session.updateApplicationContext(news.message)
+        do {
+            try session.updateApplicationContext(news.message)
+            isUnsent = false
+        } catch {
+            isUnsent = true
+        }
         // If the app is open on the watch, this one is there at once.
         if session.isReachable { session.sendMessage(news.message, replyHandler: nil) }
         // This one wakes the watch to change the watch face. 50 a day at most.
@@ -86,6 +129,9 @@ final class WatchLink: NSObject, WCSessionDelegate {
 
     nonisolated private func check(_ session: WCSession) {
         let isReady = session.isPaired && session.isWatchAppInstalled
-        Task { @MainActor in state = isReady ? .ready : .noWatchApp }
+        Task { @MainActor in
+            state = isReady ? .ready : .noWatchApp
+            if isReady, isUnsent { await send(toFace: true) }
+        }
     }
 }

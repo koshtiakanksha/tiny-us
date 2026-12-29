@@ -35,6 +35,8 @@ struct ContentView: View {
     @State private var motion = MotionSense()
     private let phone = PhoneLink.shared
     @State private var wearsHeadphones = false
+    /// The look she has now, as far as the iPhone told us.
+    @State private var look: AvatarLook?
     @State private var isNearBed = false
     @AppStorage(ActivityStore.stickersKey, store: ActivityStore.shared) private var usesStickers = false
 
@@ -132,7 +134,7 @@ struct ContentView: View {
         .onChange(of: motion.movement) { follow() }
         .onChange(of: phone.news, initial: true) {
             follow()
-            wear(phone.news?.hasHeadphones ?? false)
+            dress(headphones: phone.news?.hasHeadphones ?? false, look: phone.news?.look)
         }
         // Something may have changed while a mood was playing.
         .onChange(of: player.mood) { if player.mood == nil { follow() } }
@@ -273,7 +275,6 @@ struct ContentView: View {
         return 60
     }
 
-    /// Until the maker is on the iPhone, there is one avatar to look at.
     /// Looks at the clock and the motion sensor while you are looking at her.
     private func followTheDay() async {
         guard isAwake else { return motion.stop() }
@@ -314,11 +315,12 @@ struct ContentView: View {
         crown = player.activity.crown
     }
 
-    /// On top of whatever she is doing.
-    private func wear(_ headphones: Bool) {
-        guard headphones != wearsHeadphones else { return }
+    /// Headphones and a new look, on top of whatever she is doing.
+    private func dress(headphones: Bool, look: AvatarLook?) {
+        guard headphones != wearsHeadphones || look != self.look else { return }
         withAnimation(.easeInOut(duration: 0.4)) {
             wearsHeadphones = headphones
+            self.look = look
             player.become(chosenCharacter(usesStickers: usesStickers, hasHeadphones: headphones))
         }
     }

@@ -1,6 +1,6 @@
 //
 //  AvatarLook.swift
-//  Shared by the watch app and the watch face widget
+//  Shared by the iPhone app, the watch app and the widget
 //
 //  An avatar is only a small list of choices, never a picture. The names are
 //  the same as in prototype/avatar.js.
@@ -40,6 +40,32 @@ nonisolated struct AvatarLook: Codable, Equatable, Hashable, Sendable {
     static let male = AvatarLook(
         body: .male, hair: .quiff, brows: .thick, lashes: .soft, beard: .stubble, top: .hoodie, clothColour: 3
     )
+}
+
+nonisolated extension AvatarLook {
+    /// Reads a saved look. Anything missing or unknown becomes the usual choice,
+    /// so an update with new parts never loses someone's avatar.
+    init(from decoder: any Decoder) throws {
+        let saved = try decoder.container(keyedBy: CodingKeys.self)
+        func read<T: Decodable>(_ key: CodingKeys, _ usual: T) -> T { (try? saved.decode(T.self, forKey: key)) ?? usual }
+        let usual = read(.body, Body.female) == .male ? AvatarLook.male : .female
+        self.init(
+            body: usual.body,
+            skin: read(.skin, usual.skin),
+            hair: read(.hair, usual.hair),
+            hairColour: read(.hairColour, usual.hairColour),
+            eyeColour: read(.eyeColour, usual.eyeColour),
+            brows: read(.brows, usual.brows),
+            lashes: read(.lashes, usual.lashes),
+            lips: read(.lips, usual.lips),
+            beard: read(.beard, usual.beard),
+            hat: read(.hat, usual.hat),
+            glasses: read(.glasses, usual.glasses),
+            earrings: read(.earrings, usual.earrings),
+            top: read(.top, usual.top),
+            clothColour: read(.clothColour, usual.clothColour)
+        )
+    }
 }
 
 nonisolated enum AvatarColours {

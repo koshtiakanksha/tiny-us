@@ -18,6 +18,7 @@ Akanksha knows Python, web and ML. Swift and Xcode are new to her.
 - Check Apple's current documentation before relying on an API or a limit. Do not guess.
 - Build and run in the simulator before saying something works.
 - Commit after each working step, with a plain message, then push to GitHub (public repo koshtiakanksha/tiny-us). Check for keys and personal info before each push.
+- After each step, tick it off in docs/PLAN.md and move the "Where we are" line. Do it in the same commit.
 - Ask before anything that costs money, publishes, or deletes files.
 
 ## Look

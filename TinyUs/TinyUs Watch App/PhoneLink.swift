@@ -20,7 +20,9 @@ final class PhoneLink: NSObject, WCSessionDelegate {
         #if DEBUG
         // The simulators can't talk to each other, so a test can bring the news.
         if WCSession.default.delegate == nil, let test = UserDefaults.standard.string(forKey: "testNews") {
+            // Kept in memory only, so it is gone at the next start. A look is saved.
             news = PhoneNews(scrollingSince: test.contains("scrolling") ? .now : nil, hasHeadphones: test.contains("headphones"), sent: .now)
+            if test.contains("male") { keep(test.contains("female") ? .female : .male) }
         }
         #endif
         guard WCSession.isSupported(), WCSession.default.delegate == nil else { return }
@@ -63,12 +65,24 @@ final class PhoneLink: NSObject, WCSessionDelegate {
         #if DEBUG
         print("From the iPhone, by \(way): scrolling \(news.scrollingSince != nil), headphones \(news.hasHeadphones)")
         #endif
-        Task { @MainActor in
-            // Old news can come in late.
-            guard news.sent > self.news?.sent ?? .distantPast else { return }
-            self.news = news
-            news.save(to: ActivityStore.shared)
-            WidgetCenter.shared.reloadTimelines(ofKind: FaceView.kind)
-        }
+        Task { @MainActor in self.hear(news) }
+    }
+
+    private func hear(_ news: PhoneNews) {
+        // Old news can come in late.
+        guard news.sent > self.news?.sent ?? .distantPast else { return }
+        // The look comes first, because the news makes the screen look again.
+        if let look = news.look { keep(look) }
+        self.news = news
+        news.save(to: ActivityStore.shared)
+        WidgetCenter.shared.reloadTimelines(ofKind: FaceView.kind)
+    }
+
+    private func keep(_ look: AvatarLook) {
+        let store = ActivityStore.shared
+        guard look != AvatarLook.load(from: store) else { return }
+        look.save(to: store)
+        // You just made an avatar, so show that and not the stickers.
+        store.set(false, forKey: ActivityStore.stickersKey)
     }
 }

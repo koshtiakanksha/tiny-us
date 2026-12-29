@@ -143,7 +143,7 @@ struct AvatarCharacter: TinyCharacter {
     }
 }
 
-/// Her, as chosen in the app. Everyone's own avatar comes with the maker.
+/// Her, as chosen in the app. The avatar is the one made on the iPhone.
 func chosenCharacter(usesStickers: Bool, hasHeadphones: Bool = false) -> any TinyCharacter {
-    usesStickers ? StickerCharacter(hasHeadphones: hasHeadphones) : AvatarCharacter(look: .female, drink: MyDay.load().drink)
+    usesStickers ? StickerCharacter(hasHeadphones: hasHeadphones) : AvatarCharacter(look: .load(from: ActivityStore.shared) ?? .female, drink: MyDay.load().drink)
 }

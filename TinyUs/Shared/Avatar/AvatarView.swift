@@ -27,7 +27,12 @@ final class AvatarStage {
         default: 10
         }
     }
+    #if os(iOS)
+    /// She is bigger there, on a sharper screen.
+    nonisolated static let pixels = 720
+    #else
     nonisolated static let pixels = 360
+    #endif
 
     /// Views that show the same thing share one stage, so it is only drawn once.
     private static var open: [Scene: AvatarStage] = [:]
