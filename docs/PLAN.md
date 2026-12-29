@@ -2,15 +2,15 @@
 
 **Focus:** a tiny you that lives your day, on its own. Watch first, iPhone second.
 
-**Where we are:** step 1 is built. Next is step 2, my day + calendar.
+**Where we are:** steps 1 and 2 are built. Next is step 3, the watch face.
 
 ✅ done · 👉 next · ⬜ later
 
 ## Version 1: just me, no login needed
 
 1. ✅ **Avatar maker on iPhone**, sent to the watch.
-2. 👉 **My day + calendar:** my timings, plus the iPhone's calendar (Google, Outlook, multiple accounts). I choose which calendars. Packs a bag 10 minutes before class. I can fix wrong guesses.
-3. ⬜ **Watch face:** walking and stretching show without opening the app, as far as Apple allows. Stay inside the 50 daily updates.
+2. ✅ **My day + calendar:** my timings, plus the iPhone's calendar (Google, Outlook, multiple accounts). I choose which calendars. Packs a bag 10 minutes before class. I can fix wrong guesses.
+3. 👉 **Watch face:** walking and stretching show without opening the app, as far as Apple allows. Stay inside the 50 daily updates.
 4. ⬜ **iPhone widgets** for people without a watch.
 5. ⬜ **Little life things:** weather outfits, sleepy on low battery, water taps, pyjamas at 1am, annoyed when tapped too much, dizzy when shaken, rare moments.
 6. ⬜ **App Store ready:** privacy policy, permissions, first-time screens, finished art, battery check, testing with friends.

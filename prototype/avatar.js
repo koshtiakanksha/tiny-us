@@ -328,6 +328,15 @@ const POSE={
    hand(k,hx,hy,-.5,1,-1)
    const bowl='M132 256Q178 272 224 256Q224 298 196 302H160Q132 298 132 256Z';line(bowl,LINE,4.6);fill(bowl,'#d9cdbf');within(P2(bowl),()=>{glow(152,272,34,'#ffffff','66');glow(220,296,34,'#8a7565','88');line('M130 274Q178 290 226 274','#b98f8f',3,.7)})
    forearm(k,[[58,346],[82,308],[126,290]]);hand(k,137,284,1,1);c.restore()}},
+ packing:{name:'Packing',eyes:'down',
+  front(k){const {c,line,fill,glow,within,sip:u}=k,y=262-u*36;c.save();cut(c)
+   const inside=new Path2D();inside.ellipse(182,252,48,9,0,0,7);line(inside,LINE,4.6);fill(inside,'#3b3130')
+   line('M164 250Q166 228 182 228Q198 228 200 250',LINE,9);line('M164 250Q166 228 182 228Q198 228 200 250','#6f5d51',5)
+   c.save();c.translate(196,y);c.rotate(.1);const b='M-20-27H16Q20-27 20-23V27H-20Z';line(b,LINE,4.4);fill(b,'#b98f8f');within(P2(b),()=>{glow(-8,-16,30,'#e2c3c0','88');fill('M-20-27H-13V27H-20Z','#8e6869')});line('M-5-14H11',"#ecdcd6",3,.7);c.restore()
+   forearm(k,[[308,350],[302,300-u*10],[228,y-6]]);hand(k,219,y-14,-.5,1,-1)
+   const bag='M132 251Q182 266 232 251L242 316H122Z';line(bag,LINE,4.6);fill(bag,'#8b7565');within(P2(bag),()=>{glow(152,270,44,'#c4ab97','88');glow(232,306,40,'#54443b','99');line('M130 259Q182 275 234 259','#54443b',2,.8)})
+   const pocket='M154 282H210Q214 282 214 288V316H150V288Q150 282 154 282Z';line(pocket,LINE,2.6,.7);fill(pocket,'#7d6858');line('M156 290H208','#c4ab97',2,.6)
+   forearm(k,[[56,346],[80,308],[124,276]]);hand(k,135,266,.9,1);c.restore()}},
  walking:{name:'Walking',full:1,
   place(c,k){c.translate(160,8-(1-Math.cos(k.step*2))*1.6);c.scale(.795,.795);c.translate(-178,-6)},
   ground({c,line,fill,t}){const o=new Path2D();o.ellipse(164,306,62,8,0,0,7);fill(o,'#00000040');for(let i=0;i<5;i++){const x=((i*83-t*GROUND)%415+415)%415-45,h=7+i%3*4;line(`M${x} 312q-3 ${-h} -7 ${-h-1}M${x} 312q0 ${-h} 2 ${-h-5}M${x} 312q4 ${-h+1} 9 ${-h+1}`,'#6f8570',2.6,.75)}}},

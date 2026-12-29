@@ -8,10 +8,12 @@
 import Foundation
 
 /// The raw value is both the word on screen and what gets saved.
-enum Activity: String, CaseIterable {
+nonisolated enum Activity: String, CaseIterable, Sendable {
     case studying, walking, resting, eating, working, breathing
     case hangingOut = "hanging out"
-    case drinking, stretching, scrolling
+    case drinking, stretching, scrolling, packing
+    case inClass = "in class"
+    case meeting = "in a meeting"
 
     /// Everything on the crown. Only the two things you do together are a choice.
     /// Nil is in the middle: her own day, where the rest happens by itself.
@@ -27,7 +29,7 @@ enum Activity: String, CaseIterable {
 /// Remembers the chosen activity after the app closes.
 /// UserDefaults is a small notebook for simple settings. This one lives in the
 /// App Group, a folder that both the app and the widget can open.
-struct ActivityStore {
+nonisolated struct ActivityStore {
     static let appGroup = "group.com.akankshakoshti.TinyUs"
 
     var defaults = UserDefaults(suiteName: appGroup) ?? .standard

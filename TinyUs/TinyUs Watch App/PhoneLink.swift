@@ -71,8 +71,9 @@ final class PhoneLink: NSObject, WCSessionDelegate {
     private func hear(_ news: PhoneNews) {
         // Old news can come in late.
         guard news.sent > self.news?.sent ?? .distantPast else { return }
-        // The look comes first, because the news makes the screen look again.
+        // The look and the day come first, because the news makes the screen look again.
         if let look = news.look { keep(look) }
+        news.day?.save(to: ActivityStore.shared)
         self.news = news
         news.save(to: ActivityStore.shared)
         WidgetCenter.shared.reloadTimelines(ofKind: FaceView.kind)

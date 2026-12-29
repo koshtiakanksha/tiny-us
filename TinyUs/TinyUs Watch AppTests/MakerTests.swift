@@ -31,19 +31,8 @@ struct MakerTests {
         #expect(try JSONDecoder().decode(MyLooks.self, from: saved) == looks)
     }
 
-    @Test func aSurpriseOnlyUsesWhatThatBodyCanChoose() {
-        for body in AvatarLook.Body.allCases {
-            for _ in 0..<200 {
-                let look = AvatarLook.surprise(body)
-                #expect(look.body == body)
-                #expect(body.hairs.contains(look.hair) && body.hats.contains(look.hat) && body.beards.contains(look.beard))
-                #expect(body.lips.contains(look.lips) && body.lashes.contains(look.lashes) && body.earrings.contains(look.earrings))
-            }
-        }
-    }
-
     @Test func aLookTravelsWithTheNewsAndIsKept() throws {
-        let look = AvatarLook.surprise(.male)
+        let look = AvatarLook.male.with(\.beard, .full)
         let news = PhoneNews(hasHeadphones: true, look: look, sent: .now)
         let arrived = try #require(PhoneNews(news.message))
         #expect(arrived.look == look && arrived.hasHeadphones)

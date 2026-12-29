@@ -37,6 +37,7 @@ struct ContentView: View {
     @State private var wearsHeadphones = false
     /// The look she has now, as far as the iPhone told us.
     @State private var look: AvatarLook?
+    @State private var drink: Drink?
     @State private var isNearBed = false
     @AppStorage(ActivityStore.stickersKey, store: ActivityStore.shared) private var usesStickers = false
 
@@ -134,7 +135,7 @@ struct ContentView: View {
         .onChange(of: motion.movement) { follow() }
         .onChange(of: phone.news, initial: true) {
             follow()
-            dress(headphones: phone.news?.hasHeadphones ?? false, look: phone.news?.look)
+            dress(headphones: phone.news?.hasHeadphones ?? false, look: phone.news?.look, drink: phone.news?.day?.drink)
         }
         // Something may have changed while a mood was playing.
         .onChange(of: player.mood) { if player.mood == nil { follow() } }
@@ -315,12 +316,13 @@ struct ContentView: View {
         crown = player.activity.crown
     }
 
-    /// Headphones and a new look, on top of whatever she is doing.
-    private func dress(headphones: Bool, look: AvatarLook?) {
-        guard headphones != wearsHeadphones || look != self.look else { return }
+    /// Headphones, a new look or another cup, on top of whatever she is doing.
+    private func dress(headphones: Bool, look: AvatarLook?, drink: Drink?) {
+        guard headphones != wearsHeadphones || look != self.look || drink != self.drink else { return }
         withAnimation(.easeInOut(duration: 0.4)) {
             wearsHeadphones = headphones
             self.look = look
+            self.drink = drink
             player.become(chosenCharacter(usesStickers: usesStickers, hasHeadphones: headphones))
         }
     }

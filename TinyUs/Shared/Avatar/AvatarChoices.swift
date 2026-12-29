@@ -60,27 +60,6 @@ nonisolated extension AvatarLook {
         return look
     }
 
-    static func surprise(_ body: Body) -> AvatarLook {
-        func any<T>(_ list: [T]) -> T { list.randomElement()! }
-        return AvatarLook(
-            body: body,
-            skin: any(Array(AvatarColours.skin.indices)),
-            hair: any(body.hairs),
-            hairColour: any(Array(AvatarColours.hair.indices)),
-            eyeColour: any(Array(AvatarColours.eyes.indices)),
-            brows: any(Brows.allCases),
-            lashes: any(body.lashes),
-            lips: any(body.lips),
-            beard: any(body.beards),
-            // Mostly without, so you see the hair.
-            hat: Bool.random() ? .none : any(body.hats),
-            glasses: any(Glasses.allCases),
-            earrings: any(body.earrings),
-            top: any(Top.allCases),
-            clothColour: any(Array(AvatarColours.cloth.indices))
-        )
-    }
-
     // MARK: Kept on the watch, so the watch face can read it too
 
     private static let key = "myLook"

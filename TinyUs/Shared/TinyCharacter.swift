@@ -49,8 +49,8 @@ struct StickerCharacter: TinyCharacter {
 
     private func plainBook(for activity: Activity) -> FlipBook {
         switch activity {
-        case .studying, .working:
-            // Working borrows the study desk until it has its own drawings.
+        case .studying, .inClass, .working, .meeting, .packing:
+            // All of these borrow the study desk until they have their own drawings.
             let picture = "Stickers/studying-0"
             let pages = (0..<StudyDesk.steps).map { Page.stickerAtDesk(picture, step: $0) }
             return FlipBook(pages: pages, times: 1, still: pages[pages.count - 1], onlyPage: pages[pages.count - 1])
@@ -108,7 +108,7 @@ struct AvatarCharacter: TinyCharacter {
     var drink = Drink.coffee
 
     func book(for activity: Activity) -> FlipBook {
-        guard activity != .studying else {
+        guard activity != .studying, activity != .inClass else {
             let pages = (0..<StudyDesk.steps).map { Page.avatarAtDesk(look, step: $0) }
             return FlipBook(pages: pages, times: 1, still: pages[pages.count - 1], onlyPage: pages[pages.count - 1])
         }
@@ -133,12 +133,13 @@ struct AvatarCharacter: TinyCharacter {
         case .resting: .sleeping
         case .eating: .eating
         case .walking: .walking
-        case .working: .working
+        case .working, .meeting: .working
+        case .packing: .packing
         case .breathing: .calm
         case .drinking: .drinking(drink)
         case .stretching: .stretching
         case .scrolling: .scrolling
-        case .hangingOut, .studying: .hanging
+        case .hangingOut, .studying, .inClass: .hanging
         }
     }
 }

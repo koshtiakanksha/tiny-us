@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.akankshakoshti.TinyUs.refresh</string>
+	</array>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>So your avatar goes to class and to meetings when you do. Only the time and the kind, such as class, go to your watch. Titles, places and people stay on your iPhone.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
+</dict>
+</plist>

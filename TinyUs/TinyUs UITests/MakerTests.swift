@@ -66,17 +66,60 @@ final class MakerTests: XCTestCase {
         XCTAssertTrue(app.buttons["Headwear, None"].isSelected)
     }
 
-    func testMoodSurpriseAndSetup() {
+    func testMoodAndSetup() {
         let app = open()
         let me = app.buttons["Your avatar"]
         me.tap()
         XCTAssertFalse((me.value as? String ?? "").isEmpty)
-        app.buttons["Surprise me"].tap()
-        XCTAssertTrue((me.value as? String ?? "").isEmpty)
-        app.buttons["Scrolling and headphones"].tap()
+        app.buttons["My day"].tap()
+        let setup = app.buttons["Scrolling and headphones"]
+        while !setup.isHittable { app.swipeUp() }
+        setup.tap()
         XCTAssertTrue(app.buttons["Try scrolling"].waitForExistence(timeout: 5) || app.buttons["Put the phone down"].exists)
         keepPicture("setup")
         app.buttons["Done"].tap()
-        XCTAssertTrue(me.waitForExistence(timeout: 5))
+        XCTAssertTrue(setup.waitForExistence(timeout: 5))
+    }
+
+    /// The app first puts three events in the simulator's real calendar.
+    func testTheCalendarGuessesAndRemembersAFix() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-run", "events"]
+        app.launch()
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = home.buttons["Allow Full Access"].firstMatch
+        if allow.waitForExistence(timeout: 5) { allow.tap() }
+        app.buttons["My day"].tap()
+        XCTAssertTrue(app.staticTexts["CSE 142"].waitForExistence(timeout: 10))
+        keepPicture("day-top")
+        // The class begins in 5 minutes.
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Now: packing'")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["Trip"].exists, "a whole day is not an appointment")
+
+        func menu(_ title: String, _ kind: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND (label CONTAINS %@ OR value CONTAINS %@)", title, kind, kind)).firstMatch
+        }
+        XCTAssertTrue(menu("Lunch with Sam", "Meal").exists, app.debugDescription)
+        let pottery = menu("Pottery", "Ignore")
+        XCTAssertTrue(pottery.exists)
+        if !pottery.isHittable { app.swipeUp() }
+        pottery.tap()
+        app.buttons["Class"].firstMatch.tap()
+        XCTAssertTrue(menu("Pottery", "Class").waitForExistence(timeout: 5))
+        keepPicture("day-fixed")
+
+        app.buttons["Choose calendars"].tap()
+        XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 5))
+        keepPicture("calendars")
+        app.buttons["Done"].tap()
+
+        app.launchArguments = []
+        app.terminate()
+        app.launch()
+        app.buttons["My day"].tap()
+        XCTAssertTrue(menu("Pottery", "Class").waitForExistence(timeout: 5), "the fix is remembered")
+        app.swipeUp()
+        app.swipeUp()
+        keepPicture("day-bottom")
     }
 }

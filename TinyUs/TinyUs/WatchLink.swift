@@ -2,8 +2,8 @@
 //  WatchLink.swift
 //  TinyUs (iPhone)
 //
-//  Tells the watch when you pick up your phone, when you wear headphones, and
-//  what your avatar looks like.
+//  Tells the watch when you pick up your phone, when you wear headphones, what
+//  your avatar looks like, and your day.
 //
 
 import Observation
@@ -60,36 +60,39 @@ final class WatchLink: NSObject, WCSessionDelegate {
         await send(toFace: isNew)
     }
 
-    // MARK: The avatar
+    // MARK: The avatar and your day
 
     /// Some of the 50 watch face updates a day stay free for scrolling.
     private static let keptForScrolling = 20
-    @ObservationIgnored private var sendingLook: Task<Void, Never>?
+    @ObservationIgnored private var sending: Task<Void, Never>?
 
     /// The app on the watch changes when you stop tapping for a moment. The
     /// watch face waits a little longer, because it has fewer updates.
-    func show(_ look: AvatarLook) {
-        news.look = look
+    func change(_ edit: (inout PhoneNews) -> Void) {
+        edit(&news)
         isUnsent = true
-        sendingLook?.cancel()
-        sendingLook = Task {
+        sending?.cancel()
+        sending = Task {
             guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
             await send(toFace: false)
             guard (try? await Task.sleep(for: .seconds(5))) != nil else { return }
-            sendingLook = nil
-            await sendLookToFace()
+            sending = nil
+            await sendToFace()
         }
     }
 
     /// You left the app, so don't wait any longer.
-    func finishLook() {
-        guard let waiting = sendingLook else { return }
-        waiting.cancel()
-        sendingLook = nil
-        Task { await sendLookToFace() }
+    func finish() {
+        if sending != nil { Task { await sendNow() } }
     }
 
-    private func sendLookToFace() async {
+    func sendNow() async {
+        sending?.cancel()
+        sending = nil
+        await sendToFace()
+    }
+
+    private func sendToFace() async {
         await send(toFace: WCSession.default.remainingComplicationUserInfoTransfers > Self.keptForScrolling)
     }
 

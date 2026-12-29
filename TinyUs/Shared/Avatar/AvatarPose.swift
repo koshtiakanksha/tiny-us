@@ -13,11 +13,11 @@ nonisolated enum Drink: String, Codable, CaseIterable, Sendable { case coffee, c
 
 nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
     /// Calm is hanging out with closed eyes.
-    case hanging, calm, sleeping, drinking(Drink), eating, walking, stretching, working, scrolling
+    case hanging, calm, sleeping, drinking(Drink), eating, walking, stretching, working, scrolling, packing
     case moment(Moment)
     case mood(Mood)
 
-    static let all: [AvatarPose] = [.hanging, .calm, .sleeping, .eating, .walking, .stretching, .working, .scrolling]
+    static let all: [AvatarPose] = [.hanging, .calm, .sleeping, .eating, .walking, .stretching, .working, .scrolling, .packing]
         + Drink.allCases.map { .drinking($0) } + Moment.allCases.map { .moment($0) } + Mood.allCases.map { .mood($0) }
 
     enum Eyes { case open, down, shut, up, side, wink, happy, wide, glance, sad, crossed }
@@ -40,7 +40,7 @@ nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
         case .calm, .sleeping, .stretching: .shut
         case .drinking: p.sip > 0.55 ? .shut : .down
         case .eating: p.sip > 0.55 ? .happy : .down
-        case .working, .scrolling: .down
+        case .working, .scrolling, .packing: .down
         case .mood(let mood): mood.eyes(p)
         case .moment(let moment):
             switch moment {
@@ -126,6 +126,7 @@ nonisolated enum AvatarPose: Equatable, Hashable, Sendable {
         case .drinking(let drink): cut(p) { drawDrink(drink, p) }
         case .eating: cut(p) { drawLunch(p) }
         case .working: cut(p) { drawLaptop(p) }
+        case .packing: cut(p) { drawBag(p) }
         case .scrolling: cut(p) { drawPhone(p) }; drawHeart(p)
         case .moment(let moment): moment.finish(p)
         case .mood(let mood): mood.finish(p)
@@ -308,6 +309,48 @@ nonisolated private func drawDrink(_ drink: Drink, _ p: AvatarPen) {
     p.forearm([[286, 346], [262, y + 52], [226, y + 18]])
     p.hand(157, y + 8, turn: 0.35)
     p.hand(214, y + 8, turn: -0.35, flipped: true)
+}
+
+// MARK: - Packing
+
+/// A book goes into the bag, as slowly as the morning cup.
+nonisolated private func drawBag(_ p: AvatarPen) {
+    let c = p.c, y = 262 - p.sip * 36
+    p.line(p.oval(182, 252, 48, 9), .outline, 4.6)
+    p.fill(p.oval(182, 252, 48, 9), 0x3b3130)
+    let handle = "M164 250Q166 228 182 228Q198 228 200 250"
+    p.line(handle, .outline, 9)
+    p.line(handle, 0x6f5d51, 5)
+
+    c.saveGState()
+    c.translateBy(x: 196, y: y)
+    c.rotate(by: 0.1)
+    let book = "M-20 -27H16Q20 -27 20 -23V27H-20Z"
+    p.line(book, .outline, 4.4)
+    p.fill(book, 0xb98f8f)
+    p.within(SVG.path(book)) {
+        p.glow(-8, -16, 30, 0xe2c3c0, 0x88)
+        p.fill("M-20 -27H-13V27H-20Z", 0x8e6869)
+    }
+    p.line("M-5 -14H11", 0xecdcd6, 3, 0.7)
+    c.restoreGState()
+    p.forearm([[308, 350], [302, 300 - p.sip * 10], [228, y - 6]])
+    p.hand(219, y - 14, turn: -0.5, flipped: true)
+
+    let bag = "M132 251Q182 266 232 251L242 316H122Z"
+    p.line(bag, .outline, 4.6)
+    p.fill(bag, 0x8b7565)
+    p.within(SVG.path(bag)) {
+        p.glow(152, 270, 44, 0xc4ab97, 0x88)
+        p.glow(232, 306, 40, 0x54443b, 0x99)
+        p.line("M130 259Q182 275 234 259", 0x54443b, 2, 0.8)
+    }
+    let pocket = "M154 282H210Q214 282 214 288V316H150V288Q150 282 154 282Z"
+    p.line(pocket, .outline, 2.6, 0.7)
+    p.fill(pocket, 0x7d6858)
+    p.line("M156 290H208", 0xc4ab97, 2, 0.6)
+    p.forearm([[56, 346], [80, 308], [124, 276]])
+    p.hand(135, 266, turn: 0.9)
 }
 
 // MARK: - Walking

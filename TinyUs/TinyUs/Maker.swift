@@ -30,7 +30,6 @@ final class Maker {
 
     func choose(_ body: AvatarLook.Body) { change { $0.body = body } }
     func choose(_ look: AvatarLook) { change { $0.current = look } }
-    func surprise() { choose(.surprise(looks.body)) }
 
     /// Every tap is saved at once. There is no save button to forget.
     private func change(_ edit: (inout MyLooks) -> Void) {
@@ -41,7 +40,7 @@ final class Maker {
         playing?.cancel()
         mood = nil
         defaults.set(try? JSONEncoder().encode(looks), forKey: Self.key)
-        link.show(look)
+        link.change { $0.look = look }
     }
 
     func playMood() {

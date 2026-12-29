@@ -1,15 +1,15 @@
 //
 //  MyDay.swift
-//  Shared by the watch app and the watch face widget
+//  Shared by the iPhone app, the watch app and the widget
 //
-//  Everyone sets their own day. From that, the clock and the motion sensor,
-//  she knows what to do.
+//  Everyone sets their own day on the iPhone. From that, the calendar, the clock
+//  and the motion sensor, she knows what to do.
 //
 
 import Foundation
 
 /// Times are minutes after midnight. Weekdays are 1 (Sunday) to 7, as in Calendar.
-struct MyDay: Codable, Equatable {
+nonisolated struct MyDay: Codable, Equatable, Sendable {
     var sleep = 23 * 60
     var wake = 7 * 60
     var works = true
@@ -18,7 +18,11 @@ struct MyDay: Codable, Equatable {
     var workEnd = 17 * 60
     var lunch = 13 * 60
     var drink = Drink.coffee
+    /// The next days of your calendar.
+    var events: [DayEvent] = []
 
+    /// So the message to the watch stays small.
+    static let mostEvents = 120
     static let drinkTime = 60
     static let lunchTime = 30
     private static let key = "myDay"
@@ -26,6 +30,10 @@ struct MyDay: Codable, Equatable {
     static func load(from defaults: UserDefaults? = UserDefaults(suiteName: ActivityStore.appGroup)) -> MyDay {
         guard let data = defaults?.data(forKey: key) else { return MyDay() }
         return (try? JSONDecoder().decode(MyDay.self, from: data)) ?? MyDay()
+    }
+
+    func save(to defaults: UserDefaults) {
+        defaults.set(try? JSONEncoder().encode(self), forKey: Self.key)
     }
 
     /// What she does when only the clock decides.
@@ -49,7 +57,7 @@ struct MyDay: Codable, Equatable {
     }
 
     /// Everything together. What comes first here, wins:
-    /// scrolling, what you picked, moving, the clock.
+    /// scrolling, what you picked, moving, the calendar, the clock.
     func activity(at date: Date, moving: Movement = .none, phone: PhoneNews? = nil, pick: ActivityStore.Pick? = nil, calendar: Calendar = .current) -> Activity {
         // Turning the crown while she scrolls is newer, so then the crown wins.
         if let phone, phone.isScrolling(at: date), phone.scrollingSince! > pick?.time ?? .distantPast { return .scrolling }
@@ -57,7 +65,7 @@ struct MyDay: Codable, Equatable {
         return switch moving {
         case .gotUp: .stretching
         case .walking: .walking
-        case .none: byTheClock(at: date, calendar: calendar)
+        case .none: DayEvent.activity(in: events, at: date) ?? byTheClock(at: date, calendar: calendar)
         }
     }
 
@@ -68,8 +76,22 @@ struct MyDay: Codable, Equatable {
     }
 }
 
+nonisolated extension MyDay {
+    /// Like a look: anything missing or unknown becomes the usual choice.
+    init(from decoder: any Decoder) throws {
+        let saved = try decoder.container(keyedBy: CodingKeys.self), usual = MyDay()
+        func read<T: Decodable>(_ key: CodingKeys, _ usual: T) -> T { (try? saved.decode(T.self, forKey: key)) ?? usual }
+        self.init(
+            sleep: read(.sleep, usual.sleep), wake: read(.wake, usual.wake),
+            works: read(.works, usual.works), workDays: read(.workDays, usual.workDays),
+            workStart: read(.workStart, usual.workStart), workEnd: read(.workEnd, usual.workEnd),
+            lunch: read(.lunch, usual.lunch), drink: read(.drink, usual.drink), events: read(.events, [])
+        )
+    }
+}
+
 /// What the motion sensor says.
-enum Movement: Equatable {
+nonisolated enum Movement: Equatable {
     case none, walking
     /// Just got up after sitting for a long time.
     case gotUp
